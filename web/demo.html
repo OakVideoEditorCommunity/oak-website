@@ -1,0 +1,20 @@
+{{define "demo"}}
+<figure>
+<div class="editor" id="editor">
+<div class="bar"><div class="lights"><i></i><i></i><i></i></div><span><img src="/static/oak.svg" width="23" alt=""> Alpine Journey <em>—</em> Oak Video Editor</span><div>{{template "i" "panel-left"}}{{template "i" "panels-top-left"}}</div></div>
+<div class="workspace">
+<aside><div class="tab">{{template "i" "folder-open"}}{{if .EN}}Media{{else}}媒体池{{end}}{{template "i" "grid-2x2"}}</div>
+<div class="media">{{range $i,$s:=.Shots}}<button data-shot="{{$i}}"><span class="shot s{{$i}}"></span>{{$s}}.mov</button>{{end}}</div></aside>
+<div class="viewer"><div class="screen"><div class="shot s0" id="frame"></div></div>
+<div class="controls"><time>00:00:00:00</time><button id="prev" aria-label="Previous">{{template "i" "skip-back"}}</button><button id="play" aria-label="Play">{{template "i" "play"}}</button><button id="next" aria-label="Next">{{template "i" "skip-forward"}}</button><button id="full" aria-label="Fullscreen">{{template "i" "maximize"}}</button></div></div>
+<aside><div class="tab">{{template "i" "sliders-horizontal"}}{{if .EN}}Inspector{{else}}检查器{{end}}{{template "i" "settings-2"}}</div>
+<div class="adjust"><strong>{{template "i" "chevron-down"}}{{if .EN}}Color correction{{else}}色彩校正{{end}}</strong>
+<div class="wheel"></div>
+<label>{{if .EN}}Exposure{{else}}曝光{{end}}<input id="light" type="range" min="-50" max="50" value="0"><output>0</output></label>
+<label>{{if .EN}}Contrast{{else}}对比度{{end}}<input id="contrast" type="range" min="-50" max="50" value="0"><output>0</output></label>
+<label>{{if .EN}}Saturation{{else}}饱和度{{end}}<input id="sat" type="range" min="-100" max="100" value="0"><output>0</output></label></div></aside></div>
+<div class="timeline"><div class="toolbar">{{template "i" "mouse-pointer-2"}}{{template "i" "scissors"}}{{template "i" "magnet"}}{{template "i" "layers"}}<span>Alpine Journey</span>{{template "i" "zoom-in"}}</div>
+<div class="tracks"><div>V1<br>A1</div><div class="strip">{{range $i,$s:=.Shots}}<button data-shot="{{$i}}"><span class="shot s{{$i}}"></span>{{$s}}.mov</button>{{end}}<div class="wave"></div><b id="cursor"></b></div></div></div>
+</div>
+<figcaption>{{if .EN}}Interactive concept · Select a shot<span> or adjust the color</span>{{else}}交互示意 · 点击素材切换镜头<span>，拖动滑块调色</span>{{end}} <a href="/static/editor.png" target="_blank">{{if .EN}}See actual screenshot{{else}}查看实机截图{{end}} ↗</a></figcaption>
+</figure>{{end}}

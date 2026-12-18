@@ -1,0 +1,23 @@
+{{define "intro"}}
+<section class="block" id="about"><small>01 / ABOUT OAK</small>
+<h2>{{if .EN}}From Olive to Oak{{else}}从 Olive 到 Oak{{end}}</h2>
+{{if .EN}}<p>Oak is a free, open-source desktop video editor for Windows, macOS and Linux. It began as a fork of Olive. The 0.5 series brings a Rust rewrite and shares the Quercus editing engine across the desktop app, command line and background worker.</p>
+<p>Start with a rough cut on the multitrack timeline. Use lightweight proxies on a laptop, refine the image with OpenFX and color transforms, then hand the sequence to another editor using an interchange format.</p>{{else}}
+<p>Oak 是一款免费开源的桌面视频编辑器，支持 Windows、macOS 和 Linux。项目从 Olive 分支起步，0.5 系列使用 Rust 重写。桌面应用、命令行工具和后台工作进程共享 Quercus 剪辑引擎。</p>
+<p>以一部旅行短片为例，你可以在笔记本上用代理素材粗剪，把环境声、配乐和画面分轨排列。确定节奏后，用 OpenFX 插件处理画面，再通过时间线交换格式把序列交给调色师。</p>{{end}}
+<a href="https://github.com/OakVideoEditorCommunity/quercus-engine">Quercus Engine ↗</a></section>
+<section class="block" id="features"><small>02 / FEATURES</small><h2>{{if .EN}}Inside the editor{{else}}走进剪辑工作台{{end}}</h2>
+<div class="grid">
+<article>{{template "i" "keyboard"}}{{if .EN}}<h3>Multitrack editing</h3>Arrange video, dialogue and music on separate tracks. Premiere-style shortcuts, snapping and ripple edits help you trim without leaving gaps.{{else}}<h3>多轨时间线</h3>把画面、对白和配乐放在不同轨道。借助接近 Premiere 的快捷键、吸附和波纹修剪，调整镜头长度时可以同步收拢后面的片段。{{end}}</article>
+<article>{{template "i" "film"}}{{if .EN}}<h3>Proxy media</h3>Work with lighter copies of high-resolution footage during playback. Switch back to the originals to check fine details before delivery.{{else}}<h3>代理剪辑</h3>高分辨率素材播放吃力时，生成更轻量的代理文件用于预览和粗剪。定剪后切回原始素材，检查焦点、纹理和画面细节。{{end}}</article>
+<article>{{template "i" "palette"}}{{if .EN}}<h3>Color management</h3>Use OpenColorIO and LUTs to manage color across input, editing and display. Supported display pipelines can output 10-bit video.{{else}}<h3>色彩管理</h3>通过 OpenColorIO 和 LUT 管理素材输入、工作空间与显示输出之间的色彩转换。显示设备和系统支持时，可使用 10 位显示输出。{{end}}</article>
+<article>{{template "i" "layers"}}{{if .EN}}<h3>OpenFX effects</h3>Extend your toolset with compatible OpenFX plug-ins. Stack effects on a clip and adjust their parameters in context.{{else}}<h3>OpenFX 效果</h3>通过与 DaVinci Resolve 同样采用的 OpenFX 标准接入兼容插件。在片段上叠加效果，逐项调整参数，观察不同处理顺序对画面的影响。{{end}}</article>
+<article>{{template "i" "network"}}{{if .EN}}<h3>Timeline interchange</h3>Use OpenTimelineIO and Final Cut Pro XML to exchange sequences with Resolve, Premiere Pro and Final Cut Pro. Check plug-ins and transitions after transfer.{{else}}<h3>跨软件交接</h3>通过 OpenTimelineIO 和 Final Cut Pro XML 与 DaVinci Resolve、Premiere Pro、Final Cut Pro 交换时间线。交接后请复核第三方效果和转场。{{end}}</article>
+<article>{{template "i" "database"}}{{if .EN}}<h3>Project history</h3>Oak writes changes to a local SQLite database by default. Snapshots and a change journal preserve project state. PostgreSQL is also supported.{{else}}<h3>工程自动保存</h3>剪辑操作默认实时写入本地 SQLite 数据库，通过快照和变更日志记录工程状态。也可使用 PostgreSQL，或导出 .ove 文件用于交换。{{end}}</article>
+</div></section>
+<section class="block" id="roadmap"><small>03 / ROADMAP</small><h2>{{if .EN}}Development roadmap{{else}}开发路线图{{end}}</h2>
+{{if .EN}}<p>0.5 is in alpha. Later milestones are plans and may change.</p><details open><summary>0.5　Rust rewrite</summary>Rebuild the desktop editor in Rust around the Quercus engine.</details><details><summary>0.6　Color, audio and performance</summary>Video scopes, color wheels, multicam editing, audio meters and a batch render queue.</details><details><summary>0.7　Motion and tracking</summary>Bézier keyframes, point tracking and stabilization.</details><details><summary>0.8 – 1.0　Stability and delivery</summary>Freeze the project format, test compatibility and complete installers and documentation.</details>
+{{else}}<p>当前为 0.5 Alpha 阶段。后续版本为开发计划，功能和顺序可能调整。</p><details open><summary>0.5　Rust 重写</summary>用 Rust 重建桌面编辑器，接入 Quercus 引擎，打磨基础剪辑流程。</details><details><summary>0.6　调色、音频与性能</summary>计划加入波形图、矢量示波器、三向色轮、多机位剪辑、音频电平表和批量渲染队列。</details><details><summary>0.7　动画与跟踪</summary>计划支持贝塞尔关键帧曲线编辑、基础点跟踪和画面稳定。</details><details><summary>0.8 – 1.0　稳定性与正式发布</summary>计划冻结工程文件格式，验证向后兼容性，完善安装包、使用文档和社区支持。</details>{{end}}</section>
+<section class="block" id="community"><small>04 / COMMUNITY</small><h2>{{if .EN}}Help shape Oak{{else}}一起打磨 Oak{{end}}</h2><p>{{if .EN}}Report a reproducible issue, improve the docs or contribute code. Oak is released under the GNU GPL v3.{{else}}从提交可复现的问题、改进文档到贡献代码，每种参与都能帮助 Oak 成长。编辑器采用 GNU GPL v3 许可证。{{end}}</p>
+<div class="actions"><a class="btn primary" href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}反馈问题{{end}}</a><a class="btn" href="{{.Repo}}/blob/main/CONTRIBUTING.md">{{if .EN}}Contributing{{else}}贡献指南{{end}} ↗</a></div></section>
+{{end}}

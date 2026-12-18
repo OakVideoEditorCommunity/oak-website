@@ -3,7 +3,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: oak
-      POSTGRES_PASSWORD: oak
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oak}
       POSTGRES_DB: oak_website
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -11,57 +11,27 @@ services:
       test: ["CMD-SHELL", "pg_isready -U oak -d oak_website"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
     restart: unless-stopped
-
-  backend:
-    image: ghcr.io/oakvideoeditorcommunity/oak-website-backend:latest
+  website:
+    build: .
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
-      APP__DATABASE__URL: postgres://oak:oak@db/oak_website
+      APP__DATABASE__URL: postgres://oak:${POSTGRES_PASSWORD:-oak}@db/oak_website?sslmode=disable
       APP__SERVER__HOST: 0.0.0.0
       APP__SERVER__PORT: 8080
+      APP__DATA_DIR: /data/reports
     ports:
+      - "3000:8080"
       - "8081:8080"
+    volumes:
+      - site-data:/data
     depends_on:
       db:
         condition: service_healthy
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
     restart: unless-stopped
-
-  frontend:
-    image: ghcr.io/oakvideoeditorcommunity/oak-website-frontend:latest
-    env_file:
-      - .env
-    environment:
-      # Internal URL used for server-side (SSR) requests; stable compose DNS.
-      NUXT_API_BASE_URL: http://backend:8080
-      # NUXT_PUBLIC_API_BASE_URL stays empty so the browser uses same-origin
-      # /api/... URLs; NUXT_PUBLIC_SITE_URL comes from .env.
-    ports:
-      - "3000:3000"
-    depends_on:
-      - backend
-    labels:
-      - "com.centurylinklabs.watchtower.enable=true"
-    restart: unless-stopped
-
-  # Watchtower monitors the GHCR images and recreates containers when new tags are published.
-  # We use the actively maintained containrrr/watchtower image; the original v2tec/watchtower
-  # fork is no longer updated.
-  watchtower:
-    image: nickfedor/watchtower:latest
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    environment:
-      WATCHTOWER_POLL_INTERVAL: 3600
-      WATCHTOWER_CLEANUP: "true"
-      WATCHTOWER_LABEL_ENABLE: "true"
-      WATCHTOWER_INCLUDE_STOPPED: "false"
-      WATCHTOWER_ROLLING_RESTART: "true"
-    restart: unless-stopped
-
 volumes:
   pgdata:
+  site-data:
