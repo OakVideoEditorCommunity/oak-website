@@ -155,4 +155,15 @@
 </symbol><symbol id="chevrons-right" viewBox="0 0 24 24">
   <path d="m6 17 5-5-5-5" />
   <path d="m13 17 5-5-5-5" />
+</symbol><symbol id="mail" viewBox="0 0 24 24">
+  <rect width="20" height="16" x="2" y="4" rx="2" />
+  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+</symbol><symbol id="send" viewBox="0 0 24 24">
+  <path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z" />
+  <path d="m21.854 2.147-10.94 10.939" />
+</symbol><symbol id="users" viewBox="0 0 24 24">
+  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+  <circle cx="9" cy="7" r="4" />
+  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
 </symbol></svg>

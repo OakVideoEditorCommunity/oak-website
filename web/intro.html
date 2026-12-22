@@ -5,7 +5,17 @@
 <p>Start with a rough cut on the multitrack timeline. Use lightweight proxies on a laptop, refine the image with OpenFX and color transforms, then hand the sequence to another editor using an interchange format.</p>{{else}}
 <p>Oak 是一款免费开源的桌面视频编辑器，支持 Windows、macOS 和 Linux。项目从 Olive 分支起步，0.5 系列使用 Rust 重写。桌面应用、命令行工具和后台工作进程共享 Quercus 剪辑引擎。</p>
 <p>以一部旅行短片为例，你可以在笔记本上用代理素材粗剪，把环境声、配乐和画面分轨排列。确定节奏后，用 OpenFX 插件处理画面，再通过时间线交换格式把序列交给调色师。</p>{{end}}
-<a href="https://github.com/OakVideoEditorCommunity/quercus-engine">Quercus Engine ↗</a></section>
+<a href="https://github.com/OakVideoEditorCommunity/quercus-engine" target="_blank" rel="noopener">Quercus Engine ↗</a></section>
+<section class="block" id="screenshot">
+<div class="showcase-head"><div><small>ACTUAL INTERFACE</small>
+<h2>{{if .EN}}Real desktop workspace{{else}}实机桌面界面{{end}}</h2></div>
+<a class="btn small" href="/static/editor.png" target="_blank" rel="noopener">{{template "i" "maximize"}}{{if .EN}}Full resolution{{else}}查看高清原图{{end}}{{template "i" "arrow-up-right"}}</a></div>
+<p>{{if .EN}}Captured from the Oak 0.5 Rust desktop build powered by the Quercus engine — native multitrack timeline, media bin, color inspector and GPU-accelerated playback.{{else}}截取自基于 Rust 与 Quercus 引擎构建的 Oak 0.5 桌面版本——原生工作区集成多轨时间线、媒体池、参数检查器与 GPU 加速预览。{{end}}</p>
+<figure class="shot-frame">
+<a class="shot-link" href="/static/editor.png" target="_blank" rel="noopener"><img src="/static/editor.png" width="3198" height="1866" loading="lazy" decoding="async" alt="{{if .EN}}Oak 0.5 desktop video editor actual screenshot showing the multitrack timeline, media panel, preview viewer and inspector{{else}}Oak 0.5 桌面视频编辑器实机界面截图，展示多轨时间线、媒体池、预览窗口与参数检查器{{end}}"></a>
+<figcaption>{{if .EN}}Actual screenshot of Oak 0.5 desktop editor.{{else}}Oak 0.5 桌面编辑器实机界面截图。{{end}} <a href="/static/editor.png" target="_blank" rel="noopener">{{if .EN}}Open full-resolution image{{else}}在新标签页查看高清原图{{end}} ↗</a></figcaption>
+</figure>
+</section>
 <section class="block" id="features"><small>02 / FEATURES</small><h2>{{if .EN}}Inside the editor{{else}}走进剪辑工作台{{end}}</h2>
 <div class="grid">
 <article>{{template "i" "keyboard"}}{{if .EN}}<h3>Multitrack editing</h3>Arrange video, dialogue and music on separate tracks. Premiere-style shortcuts, snapping and ripple edits help you trim without leaving gaps.{{else}}<h3>多轨时间线</h3>把画面、对白和配乐放在不同轨道。借助接近 Premiere 的快捷键、吸附和波纹修剪，调整镜头长度时可以同步收拢后面的片段。{{end}}</article>
@@ -19,5 +29,11 @@
 {{if .EN}}<p>0.5 is in alpha. Later milestones are plans and may change.</p><details open><summary>0.5　Rust rewrite</summary>Rebuild the desktop editor in Rust around the Quercus engine.</details><details><summary>0.6　Color, audio and performance</summary>Video scopes, color wheels, multicam editing, audio meters and a batch render queue.</details><details><summary>0.7　Motion and tracking</summary>Bézier keyframes, point tracking and stabilization.</details><details><summary>0.8 – 1.0　Stability and delivery</summary>Freeze the project format, test compatibility and complete installers and documentation.</details>
 {{else}}<p>当前为 0.5 Alpha 阶段。后续版本为开发计划，功能和顺序可能调整。</p><details open><summary>0.5　Rust 重写</summary>用 Rust 重建桌面编辑器，接入 Quercus 引擎，打磨基础剪辑流程。</details><details><summary>0.6　调色、音频与性能</summary>计划加入波形图、矢量示波器、三向色轮、多机位剪辑、音频电平表和批量渲染队列。</details><details><summary>0.7　动画与跟踪</summary>计划支持贝塞尔关键帧曲线编辑、基础点跟踪和画面稳定。</details><details><summary>0.8 – 1.0　稳定性与正式发布</summary>计划冻结工程文件格式，验证向后兼容性，完善安装包、使用文档和社区支持。</details>{{end}}</section>
 <section class="block" id="community"><small>04 / COMMUNITY</small><h2>{{if .EN}}Help shape Oak{{else}}一起打磨 Oak{{end}}</h2><p>{{if .EN}}Report a reproducible issue, improve the docs or contribute code. Oak is released under the GNU GPL v3.{{else}}从提交可复现的问题、改进文档到贡献代码，每种参与都能帮助 Oak 成长。编辑器采用 GNU GPL v3 许可证。{{end}}</p>
-<div class="actions"><a class="btn primary" href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}反馈问题{{end}}</a><a class="btn" href="{{.Repo}}/blob/main/CONTRIBUTING.md">{{if .EN}}Contributing{{else}}贡献指南{{end}} ↗</a></div></section>
+<div class="actions"><a class="btn primary" href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}反馈问题{{end}}</a><a class="btn" href="{{.Repo}}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">{{if .EN}}Contributing{{else}}贡献指南{{end}} ↗</a></div>
+<div class="channels">
+<a class="channel" href="mailto:dev@oakvideoeditor.org"><div class="channel-top">{{template "i" "mail"}}{{template "i" "arrow-up-right"}}</div><strong>{{if .EN}}Mailing List{{else}}开发邮件列表{{end}}</strong><span>dev@oakvideoeditor.org</span></a>
+<a class="channel" href="https://t.me/oakvideoeditor" target="_blank" rel="noopener"><div class="channel-top">{{template "i" "send"}}{{template "i" "arrow-up-right"}}</div><strong>Telegram</strong><span>t.me/oakvideoeditor</span></a>
+<a class="channel" href="https://www.facebook.com/groups/oakvideoeditor/" target="_blank" rel="noopener"><div class="channel-top">{{template "i" "users"}}{{template "i" "arrow-up-right"}}</div><strong>{{if .EN}}Facebook Group{{else}}Facebook 社区群组{{end}}</strong><span>facebook.com/groups/oakvideoeditor</span></a>
+<a class="channel" href="{{.Repo}}" target="_blank" rel="noopener"><div class="channel-top">{{template "git"}}{{template "i" "arrow-up-right"}}</div><strong>GitHub</strong><span>OakVideoEditorCommunity/oak-editor</span></a>
+</div></section>
 {{end}}

@@ -36,7 +36,7 @@ Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射�
 | APP__GITHUB__TOKEN | 可选，提升公开版本查询额度 |
 | APP__R2__* | 配合数据库使用，配置 HTTPS 端点、桶、区域和访问密钥后启用镜像与附件存储 |
 | APP__SMTP__* | 可选，反馈提交后发送通知，465 使用隐式 TLS，其他端口使用 STARTTLS |
-| APP__SERVER__PUBLIC_URL | 邮件中的附件链接前缀 |
+| APP__SERVER__PUBLIC_URL | 邮件附件链接及公开页面 canonical / Open Graph 的站点前缀（须为无查询串的 http/https 根地址） |
 | APP__DOCS__HTML_DIR | 可选，挂载预构建 HTML 目录，支持 versions.json 和旧式 zh、en 目录 |
 
 未启用 R2 时，附件保存在 APP__DATA_DIR，容器默认使用 site-data 卷。请在切换存储前迁移附件。附件直链包含报告 UUID，持有链接的人可读取文件，请勿公开分享。

@@ -45,6 +45,26 @@ func (a Asset) Label() string {
 	}[a.Platform]
 }
 
+func (a Asset) ArchLabel() string {
+	switch strings.ToLower(a.Arch) {
+	case "arm64", "aarch64":
+		return "ARM64"
+	case "x86_64", "amd64", "x64":
+		return "x86_64"
+	default:
+		return a.Arch
+	}
+}
+
+func (a Asset) Ext() string {
+	for _, f := range formats {
+		if len(a.Filename) >= len(f.ext) && strings.EqualFold(a.Filename[len(a.Filename)-len(f.ext):], f.ext) {
+			return a.Filename[len(a.Filename)-len(f.ext):]
+		}
+	}
+	return ""
+}
+
 func (a Asset) MB() string               { return fmt.Sprintf("%.1f MB", float64(a.Size)/1e6) }
 func (r Release) matches(id string) bool { return id == r.ID || id == r.Tag || id == r.Version }
 
