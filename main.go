@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -41,6 +42,18 @@ func env(key, fallback string) string {
 	return fallback
 }
 
+func repoURL(owner, repo string) string {
+	return "https://github.com/" + url.PathEscape(owner) + "/" + url.PathEscape(repo)
+}
+
+func editorRepoURL() string {
+	return repoURL(env("GITHUB__OWNER", "OakVideoEditorCommunity"), "oak-editor")
+}
+
+func releaseRepoURL() string {
+	return repoURL(env("GITHUB__OWNER", "OakVideoEditorCommunity"), env("GITHUB__REPO", "oak"))
+}
+
 func routes() http.Handler {
 	m := http.NewServeMux()
 	assets, _ := fs.Sub(files, "web/static")
@@ -71,7 +84,10 @@ func routes() http.Handler {
 					return
 				}
 				list := catalog.Load().Releases
-				current := list[0]
+				var current Release
+				if len(list) > 0 {
+					current = list[0]
+				}
 				if v := r.PathValue("version"); v != "" {
 					found := false
 					for _, rel := range list {
@@ -96,7 +112,7 @@ func routes() http.Handler {
 					"Shots": []string{"Summit", "Forest", "Sunrise", "Glacier"},
 					"EN":    base == "/en", "Base": base, "Alt": alt + strings.TrimPrefix(r.URL.Path, base),
 					"Path": path, "Release": current, "List": list,
-					"Repo": "https://github.com/OakVideoEditorCommunity/oak",
+					"Repo": editorRepoURL(), "ReleaseRepo": releaseRepoURL(),
 				}); err != nil {
 
 					log.Print(err)
@@ -109,8 +125,7 @@ func routes() http.Handler {
 
 func main() {
 	setupStorage()
-	data, _ := files.ReadFile("releases.json")
-	if err := publish(data); err != nil {
+	if err := bootstrapCatalog(); err != nil {
 		log.Fatal(err)
 	}
 	go func() {

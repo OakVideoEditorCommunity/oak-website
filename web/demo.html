@@ -16,5 +16,5 @@
 <div class="timeline"><div class="toolbar">{{template "i" "mouse-pointer-2"}}{{template "i" "scissors"}}{{template "i" "magnet"}}{{template "i" "layers"}}<span>Alpine Journey</span>{{template "i" "zoom-in"}}</div>
 <div class="tracks"><div>V1<br>A1</div><div class="strip">{{range $i,$s:=.Shots}}<button data-shot="{{$i}}"><span class="shot s{{$i}}"></span>{{$s}}.mov</button>{{end}}<div class="wave"></div><b id="cursor"></b></div></div></div>
 </div>
-<figcaption>{{if .EN}}Interactive concept · Select a shot<span> or adjust the color</span>{{else}}交互示意 · 点击素材切换镜头<span>，拖动滑块调色</span>{{end}} <a href="/static/editor.png" target="_blank">{{if .EN}}See actual screenshot{{else}}查看实机截图{{end}} ↗</a></figcaption>
+<figcaption>{{if .EN}}Interactive concept · Select a shot<span> or adjust the color</span>{{else}}交互示意 · 点击素材切换镜头<span>，拖动滑块调色</span>{{end}} <a href="/static/editor.png" target="_blank" rel="noopener">{{if .EN}}See actual screenshot{{else}}查看实机截图{{end}} ↗</a></figcaption>
 </figure>{{end}}

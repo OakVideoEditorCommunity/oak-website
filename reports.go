@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/subtle"
 	"crypto/tls"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -13,8 +14,10 @@ import (
 	"net/smtp"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
@@ -33,6 +36,35 @@ func admin(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func directory() string { return env("DATA_DIR", "data") }
+
+func sanitizeFilename(name, fallback string) string {
+	normalized := strings.ReplaceAll(strings.TrimSpace(name), "\\", "/")
+	base := filepath.Base(normalized)
+	if base == "" || base == "." || base == ".." || base == "/" || base == string(filepath.Separator) {
+		return fallback
+	}
+	if utf8.RuneCountInString(base) <= 255 {
+		return base
+	}
+	ext := filepath.Ext(base)
+	extRunes := []rune(ext)
+	if len(extRunes) > 32 {
+		extRunes = nil
+	}
+	stem := []rune(strings.TrimSuffix(base, string(extRunes)))
+	maxStem := 255 - len(extRunes)
+	if len(stem) > maxStem {
+		stem = stem[:maxStem]
+	}
+	return string(stem) + string(extRunes)
+}
+
+func parseReportTime(v any) time.Time {
+	s, _ := v.(string)
+	t, _ := time.Parse(time.RFC3339Nano, s)
+	return t
+}
+
 func submit(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 21<<20)
 	if r.ParseMultipartForm(2<<20) != nil {
@@ -42,9 +74,13 @@ func submit(w http.ResponseWriter, r *http.Request) {
 	defer r.MultipartForm.RemoveAll()
 	id := uuid.NewString()
 	data := object{"id": id, "created_at": time.Now().UTC()}
-	for name, limit := range map[string]int{"title": 1024, "version": 256, "content": 65536, "email": 1024} {
+	for _, name := range []string{"title", "version", "content", "email"} {
 		v := strings.TrimSpace(r.PostFormValue(name))
-		if len(v) > limit || v == "" && name != "email" {
+		tooLong := utf8.RuneCountInString(v) > 255
+		if name == "content" {
+			tooLong = len(v) > 65536
+		}
+		if tooLong || v == "" && name != "email" {
 			http.Error(w, "invalid "+name, 400)
 			return
 		}
@@ -111,7 +147,7 @@ func submit(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "upload failed", 503)
 			return
 		}
-		data[kind+"_filename"] = h.Filename
+		data[kind+"_filename"] = sanitizeFilename(h.Filename, kind)
 		data[kind+"_key"] = key
 	}
 	var err error
@@ -163,17 +199,25 @@ func reports(w http.ResponseWriter, r *http.Request) {
 				items = append(items, item)
 			}
 		}
+		sort.SliceStable(items, func(i, j int) bool {
+			return parseReportTime(items[i]["created_at"]).After(parseReportTime(items[j]["created_at"]))
+		})
 	}
 	for _, item := range items {
 		for _, k := range []string{"screenshot", "log"} {
-			if key, ok := item[k+"_key"].(string); ok {
+			if key, ok := item[k+"_key"].(string); ok && key != "" {
+				name, _ := item[k+"_filename"].(string)
+				if name == "" {
+					name = k
+				}
 				link := fmt.Sprintf("/api/v1/bug-reports/%s/files/%s", item["id"], k)
 				if store != nil {
-					if u, err := signed(key, fmt.Sprint(item[k+"_filename"])); err == nil {
+					if u, err := signed(key, name); err == nil {
 						link = u
 					}
 				}
 				item[k+"_url"] = link
+				item[k+"_filename"] = name
 			}
 			delete(item, k+"_key")
 		}
@@ -189,9 +233,13 @@ func attachment(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("Cache-Control", "private, no-store")
 	if store != nil {
-		var key, name string
-		if db.QueryRowContext(r.Context(), "SELECT "+kind+"_key,"+kind+"_filename FROM bug_reports WHERE id=$1", id).Scan(&key, &name) == nil {
-			if u, err := signed(key, name); err == nil {
+		var key, name sql.NullString
+		if db.QueryRowContext(r.Context(), "SELECT "+kind+"_key,"+kind+"_filename FROM bug_reports WHERE id=$1", id).Scan(&key, &name) == nil && key.Valid && key.String != "" {
+			filename := name.String
+			if filename == "" {
+				filename = kind
+			}
+			if u, err := signed(key.String, filename); err == nil {
 				http.Redirect(w, r, u, 302)
 				return
 			}

@@ -18,6 +18,7 @@ if ($("#editor")) {
   const controls = document.querySelectorAll(".adjust input");
   let position = 0,
     last,
+    timer = null,
     playing = false;
   const pad = (n) => String(Math.floor(n)).padStart(2, "0");
   function draw() {
@@ -34,25 +35,35 @@ if ($("#editor")) {
     position = ((index + 4) % 4) * 4;
     draw();
   }
-  shots.forEach((b) => (b.onclick = () => seek(Number(b.dataset.shot))));
-  $("#next").onclick = () => seek(Math.floor(position / 4) + 1);
-  $("#prev").onclick = () => seek(Math.floor(position / 4) - 1);
-  $("#play").onclick = () => {
-    playing = !playing;
-    last = performance.now();
+  function setPlaying(next) {
+    playing = next;
+    if (playing) {
+      last = performance.now();
+      if (!timer) {
+        timer = setInterval(() => {
+          const now = performance.now();
+          position = (position + (now - last) / 1000) % 16;
+          last = now;
+          draw();
+        }, 1000 / 24);
+      }
+    } else if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
     $("#play use").setAttribute(
       "href",
       "/static/icons.svg#" + (playing ? "pause" : "play"),
     );
     $("#play").setAttribute("aria-label", playing ? "Pause" : "Play");
-  };
-  setInterval(() => {
-    if (!playing) return;
-    const now = performance.now();
-    position = (position + (now - last) / 1000) % 16;
-    last = now;
-    draw();
-  }, 1000 / 24);
+  }
+  shots.forEach((b) => (b.onclick = () => seek(Number(b.dataset.shot))));
+  $("#next").onclick = () => seek(Math.floor(position / 4) + 1);
+  $("#prev").onclick = () => seek(Math.floor(position / 4) - 1);
+  $("#play").onclick = () => setPlaying(!playing);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && playing) setPlaying(false);
+  });
   if (document.fullscreenEnabled) {
     $("#full").onclick = () =>
       document.fullscreenElement
@@ -91,14 +102,15 @@ if (form)
   form.onsubmit = async (event) => {
     event.preventDefault();
     const output = $("form output, .results");
-    const action = event.submitter?.value;
+    const submitter = event.submitter;
+    const action = submitter?.value;
     const data = new FormData(form);
     const report = form.id === "report";
     let url = report ? "/api/v1/bug-reports" : "/api/admin/bug-reports";
     if (action)
       url = "/api/admin/releases/sync" + (action === "status" ? "/status" : "");
     output.textContent = "…";
-    event.submitter.disabled = true;
+    if (submitter) submitter.disabled = true;
     try {
       const res = await fetch(
         url,
@@ -106,7 +118,9 @@ if (form)
           ? { method: "POST", body: data }
           : {
               method: action === "sync" ? "POST" : "GET",
-              headers: { Authorization: "Bearer " + data.get("token") },
+              headers: {
+                Authorization: "Bearer " + ($("#admin-token")?.value || ""),
+              },
             },
       );
       if (!res.ok) throw new Error(await res.text());
@@ -144,6 +158,6 @@ if (form)
     } catch (error) {
       output.textContent = error.message;
     } finally {
-      event.submitter.disabled = false;
+      if (submitter) submitter.disabled = false;
     }
   };
