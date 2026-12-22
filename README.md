@@ -1,6 +1,6 @@
 # Oak Video Editor 官网
 
-[Oak](https://github.com/OakVideoEditorCommunity/oak) 是一款从 Olive 分支发展而来的开源桌面视频编辑器，支持 Windows、macOS 和 Linux。0.5 系列以 Rust 重写，桌面应用、命令行工具和后台工作进程共享 [Quercus 引擎](https://github.com/OakVideoEditorCommunity/quercus-engine)。
+[Oak](https://github.com/OakVideoEditorCommunity/oak-editor) 是一款从 Olive 分支发展而来的开源桌面视频编辑器，支持 Windows、macOS 和 Linux。0.5 系列以 Rust 重写，桌面应用、命令行工具和后台工作进程共享 [Quercus 引擎](https://github.com/OakVideoEditorCommunity/quercus-engine)。
 
 剪辑时可以用代理素材降低预览负担，在多轨时间线上分别处理画面、对白和配乐。OpenFX 支持扩展效果，OpenColorIO 与 LUT 用于管理色彩转换。工程编辑记录默认写入 SQLite，也支持 PostgreSQL。OpenTimelineIO 和 Final Cut Pro XML 用于与其他剪辑软件交换序列。具体功能以对应版本为准。
 
@@ -51,7 +51,7 @@ Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射�
 - GET /api/v1/docs、/api/v1/docs/versions 和 /api/v1/docs/{version}/{lang}/{slug} 读取本地文档，版本可省略。
 - 管理接口使用 Authorization Bearer 令牌。POST /api/admin/releases/sync 接受空对象或包含 tag 的 JSON，GET /api/admin/releases/sync/status 查看结果。
 
-启动时先加载 releases.json，随后每 30 分钟刷新 GitHub 最近 100 条发布记录，忽略草稿与调试包。刷新失败保留当前列表。自动刷新只更新元数据，管理员触发同步后才镜像缺失的安装包。若需更新离线快照，仅保留公开版本及必要字段。
+启用 PostgreSQL 且库中已有发布记录时，启动优先从数据库加载以保留存量版本、UUID 和 R2 键；未配数据库或空库时才加载内置 releases.json。随后每 30 分钟刷新 GitHub 最近 100 条发布记录，忽略草稿与调试包。刷新失败保留当前列表。自动刷新只更新元数据，管理员触发同步后才镜像缺失的安装包。若需更新离线快照，仅保留公开版本及必要字段。
 
 ## 验证
 

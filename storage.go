@@ -9,9 +9,11 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"sort"
+	"strings"
 	"time"
 
-	_ "github.com/lib/pq"
+	"github.com/lib/pq"
 	"github.com/minio/minio-go/v7"
 	"github.com/minio/minio-go/v7/pkg/credentials"
 )
@@ -57,12 +59,71 @@ func signed(key, name string) (string, error) {
 }
 
 // Preserve UUIDs and mirrored object keys from the original SeaORM tables.
+func loadCatalogFromDB() (*Catalog, bool, error) {
+	rows, err := db.Query("SELECT id,version,tag_name,coalesce(release_notes,''),is_prerelease,published_at FROM releases ORDER BY published_at DESC NULLS LAST")
+	if err != nil {
+		return nil, false, err
+	}
+	defer rows.Close()
+	var rels []Release
+	index := map[string]int{}
+	for rows.Next() {
+		var r Release
+		var published sql.NullTime
+		if err := rows.Scan(&r.ID, &r.Version, &r.Tag, &r.Notes, &r.Pre, &published); err != nil {
+			return nil, false, err
+		}
+		r.Version = strings.TrimPrefix(r.Tag, "v")
+		r.Pre = r.Pre || strings.Contains(r.Tag, "-")
+		if published.Valid {
+			r.Date = published.Time
+		}
+		index[r.ID] = len(rels)
+		rels = append(rels, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, false, err
+	}
+	if len(rels) == 0 {
+		return nil, false, nil
+	}
+	assetRows, err := db.Query("SELECT id,release_id,platform,coalesce(arch,''),filename,github_url,coalesce(r2_key,''),coalesce(size_bytes,0),sync_status FROM release_assets WHERE sync_status<>'removed'")
+	if err != nil {
+		return nil, true, err
+	}
+	defer assetRows.Close()
+	for assetRows.Next() {
+		var a Asset
+		var relID string
+		if err := assetRows.Scan(&a.ID, &relID, &a.Platform, &a.Arch, &a.Filename, &a.URL, &a.Key, &a.Size, &a.Status); err != nil {
+			return nil, true, err
+		}
+		if idx, ok := index[relID]; ok {
+			rels[idx].Assets = append(rels[idx].Assets, a)
+		}
+	}
+	if err := assetRows.Err(); err != nil {
+		return nil, true, err
+	}
+	c := &Catalog{Releases: []Release{}}
+	for _, r := range rels {
+		if len(r.Assets) == 0 {
+			continue
+		}
+		sortAssets(r.Assets)
+		c.Releases = append(c.Releases, r)
+	}
+	sort.SliceStable(c.Releases, func(i, j int) bool { return c.Releases[i].Date.After(c.Releases[j].Date) })
+	return c, true, nil
+}
+
 func persist(c *Catalog) error {
 	tx, err := db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
+	activeIDs := []string{}
 	for i := range c.Releases {
 		r := &c.Releases[i]
 		err = tx.QueryRow("SELECT id FROM releases WHERE tag_name=$1 LIMIT 1", r.Tag).Scan(&r.ID)
@@ -81,10 +142,21 @@ func persist(c *Catalog) error {
 				return err
 			}
 			err = tx.QueryRow(`INSERT INTO release_assets(id,release_id,platform,arch,filename,github_url,size_bytes,sync_status)
- VALUES ($1,$2,$3,$4,$5,$6,$7,'ready') ON CONFLICT(id) DO UPDATE SET platform=$3,arch=$4,github_url=$6,size_bytes=$7,updated_at=now() RETURNING coalesce(r2_key,'')`, a.ID, r.ID, a.Platform, a.Arch, a.Filename, a.URL, a.Size).Scan(&a.Key)
+ VALUES ($1,$2,$3,$4,$5,$6,$7,'ready') ON CONFLICT(id) DO UPDATE SET
+ platform=$3,arch=$4,sync_status='ready',
+ r2_key=CASE WHEN release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.r2_key END,
+ r2_etag=CASE WHEN release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.r2_etag END,
+ synced_at=CASE WHEN release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.synced_at END,
+ github_url=$6,size_bytes=$7,updated_at=now() RETURNING coalesce(r2_key,'')`, a.ID, r.ID, a.Platform, a.Arch, a.Filename, a.URL, a.Size).Scan(&a.Key)
 			if err != nil {
 				return err
 			}
+			activeIDs = append(activeIDs, a.ID)
+		}
+	}
+	if len(activeIDs) > 0 {
+		if _, err = tx.Exec("UPDATE release_assets SET sync_status='removed',updated_at=now() WHERE sync_status<>'removed' AND NOT (id::text = ANY($1))", pq.Array(activeIDs)); err != nil {
+			return err
 		}
 	}
 	return tx.Commit()
@@ -122,14 +194,16 @@ func stats(w http.ResponseWriter, c *Catalog) {
 	respond(w, object{"total": total, "per_asset": items})
 }
 
-func mirrorAssets(tag string, data []byte) error {
+func mirrorAssets(tag string, data []byte) (string, error) {
 	var failures []error
+	mirrored, skipped := 0, 0
 	for _, r := range catalog.Load().Releases {
 		if tag != "" && tag != r.Tag {
 			continue
 		}
 		for _, a := range r.Assets {
 			if a.Key != "" {
+				skipped++
 				continue
 			}
 			var err error
@@ -140,10 +214,18 @@ func mirrorAssets(tag string, data []byte) error {
 			}
 			if err != nil {
 				failures = append(failures, fmt.Errorf("%s failed", a.Filename))
+			} else {
+				mirrored++
 			}
 		}
 	}
-	return errors.Join(append(failures, publish(data))...)
+	if err := publish(data); err != nil {
+		failures = append(failures, err)
+	}
+	if len(failures) > 0 {
+		return "", errors.Join(failures...)
+	}
+	return fmt.Sprintf("mirrored %d, skipped %d", mirrored, skipped), nil
 }
 
 func mirrorOne(id string, a Asset) error {

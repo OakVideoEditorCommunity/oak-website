@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"sort"
@@ -52,7 +53,50 @@ type Catalog struct {
 }
 
 var catalog atomic.Pointer[Catalog]
+var githubAPIBase = "https://api.github.com"
 var formats = []struct{ ext, name string }{{".exe", "windows"}, {".msi", "windows"}, {".dmg", "macos"}, {".pkg", "macos"}, {".appimage", "appimage"}, {".deb", "debian"}, {".rpm", "fedora"}, {".pkg.tar.zst", "arch"}}
+
+func sortAssets(assets []Asset) {
+	sort.SliceStable(assets, func(i, j int) bool {
+		rank := func(s string) int {
+			for k, f := range formats {
+				if s == f.name {
+					return k
+				}
+			}
+			return len(formats)
+		}
+		return rank(assets[i].Platform) < rank(assets[j].Platform)
+	})
+}
+
+func bootstrapCatalog() error {
+	if db != nil {
+		c, hasRows, err := loadCatalogFromDB()
+		if err == nil && hasRows {
+			catalog.Store(c)
+			return nil
+		}
+		if err != nil {
+			log.Print("load releases from db: ", err)
+			data, readErr := files.ReadFile("releases.json")
+			if readErr != nil {
+				return readErr
+			}
+			c, parseErr := parseCatalog(data)
+			if parseErr != nil {
+				return parseErr
+			}
+			catalog.Store(c)
+			return nil
+		}
+	}
+	data, err := files.ReadFile("releases.json")
+	if err != nil {
+		return err
+	}
+	return publish(data)
+}
 
 func classify(name string) (string, string) {
 	n := strings.ToLower(name)
@@ -79,7 +123,7 @@ func classify(name string) (string, string) {
 	return "", ""
 }
 
-func publish(data []byte) error {
+func parseCatalog(data []byte) (*Catalog, error) {
 	var raw []struct {
 		Tag               string `json:"tag_name"`
 		Body              string
@@ -93,7 +137,7 @@ func publish(data []byte) error {
 		}
 	}
 	if err := json.Unmarshal(data, &raw); err != nil {
-		return err
+		return nil, err
 	}
 	c := new(Catalog)
 	for _, src := range raw {
@@ -111,23 +155,17 @@ func publish(data []byte) error {
 		if len(rel.Assets) == 0 {
 			continue
 		}
-		sort.SliceStable(rel.Assets, func(i, j int) bool {
-			rank := func(s string) int {
-				for k, f := range formats {
-					if s == f.name {
-						return k
-					}
-				}
-				return len(formats)
-			}
-			return rank(rel.Assets[i].Platform) < rank(rel.Assets[j].Platform)
-		})
+		sortAssets(rel.Assets)
 		c.Releases = append(c.Releases, rel)
 	}
 	if len(c.Releases) == 0 {
-		return fmt.Errorf("no published packages")
+		return nil, fmt.Errorf("no published packages")
 	}
 	sort.SliceStable(c.Releases, func(i, j int) bool { return c.Releases[i].Date.After(c.Releases[j].Date) })
+	return c, nil
+}
+
+func storeCatalog(c *Catalog) error {
 	if db != nil {
 		if err := persist(c); err != nil {
 			return err
@@ -135,6 +173,14 @@ func publish(data []byte) error {
 	}
 	catalog.Store(c)
 	return nil
+}
+
+func publish(data []byte) error {
+	c, err := parseCatalog(data)
+	if err != nil {
+		return err
+	}
+	return storeCatalog(c)
 }
 
 func selectAsset(rel Release, q url.Values) *Asset {
@@ -164,6 +210,10 @@ func releaseAPI(w http.ResponseWriter, r *http.Request) {
 		stats(w, c)
 		return
 	case "/api/v1/update/latest":
+		if len(list) == 0 {
+			http.NotFound(w, r)
+			return
+		}
 		rel := list[0]
 		for _, v := range list {
 			if !v.Pre {
@@ -243,8 +293,8 @@ func startSync(tag string, mirror bool) bool {
 	}
 	syncState.running = true
 	go func() {
-		result := "ok"
-		if err := refresh(tag, mirror); err != nil {
+		result, err := refresh(tag, mirror)
+		if err != nil {
 			result = err.Error()
 		}
 		syncState.Lock()
@@ -257,11 +307,21 @@ func startSync(tag string, mirror bool) bool {
 	return true
 }
 
-func refresh(tag string, mirror bool) error {
-	endpoint := "https://api.github.com/repos/" + url.PathEscape(env("GITHUB__OWNER", "OakVideoEditorCommunity")) + "/" + url.PathEscape(env("GITHUB__REPO", "oak")) + "/releases?per_page=100"
+func hasReleaseTag(rels []Release, tag string) bool {
+	for _, r := range rels {
+		if r.Tag == tag {
+			return true
+		}
+	}
+	return false
+}
+
+func refresh(tag string, mirror bool) (string, error) {
+	tag = strings.TrimSpace(tag)
+	endpoint := githubAPIBase + "/repos/" + url.PathEscape(env("GITHUB__OWNER", "OakVideoEditorCommunity")) + "/" + url.PathEscape(env("GITHUB__REPO", "oak")) + "/releases?per_page=100"
 	req, err := http.NewRequest("GET", endpoint, nil)
 	if err != nil {
-		return err
+		return "", err
 	}
 	if tok := env("GITHUB__TOKEN", ""); tok != "" {
 		req.Header.Set("Authorization", "Bearer "+tok)
@@ -269,21 +329,35 @@ func refresh(tag string, mirror bool) error {
 	client := http.Client{Timeout: 20 * time.Second}
 	res, err := client.Do(req)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer res.Body.Close()
 	if res.StatusCode != 200 {
-		return fmt.Errorf("GitHub: %s", res.Status)
+		return "", fmt.Errorf("GitHub: %s", res.Status)
 	}
 	data, err := io.ReadAll(io.LimitReader(res.Body, 16<<20))
 	if err != nil {
-		return err
+		return "", err
 	}
-	if err = publish(data); err != nil {
-		return err
+	c, err := parseCatalog(data)
+	if err != nil {
+		return "", err
 	}
-	if mirror && store != nil {
+	if tag != "" && !hasReleaseTag(c.Releases, tag) {
+		return "", fmt.Errorf("release tag %q not found", tag)
+	}
+	if err = storeCatalog(c); err != nil {
+		return "", err
+	}
+	rels := catalog.Load().Releases
+	if mirror {
+		if store == nil {
+			if tag != "" {
+				return fmt.Sprintf("metadata refreshed for %s (R2 mirror disabled)", tag), nil
+			}
+			return fmt.Sprintf("metadata refreshed (%d releases; R2 mirror disabled)", len(rels)), nil
+		}
 		return mirrorAssets(tag, data)
 	}
-	return nil
+	return fmt.Sprintf("metadata refreshed (%d releases)", len(rels)), nil
 }

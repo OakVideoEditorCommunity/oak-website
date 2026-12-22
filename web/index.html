@@ -16,7 +16,7 @@
 <main>
 {{if eq .Path "/"}}
 <section class="hero">
-<a class="badge" href="{{.Base}}/releases/{{.Release.Tag}}"><b></b>{{.Release.Tag}} <span></span>{{if .EN}}Release notes{{else}}查看更新{{end}}{{template "i" "chevron-right"}}</a>
+{{if .Release.Tag}}<a class="badge" href="{{.Base}}/releases/{{.Release.Tag}}"><b></b>{{.Release.Tag}} <span></span>{{if .EN}}Release notes{{else}}查看更新{{end}}{{template "i" "chevron-right"}}</a>{{end}}
 <h1>Oak Video Editor</h1>
 <p>{{if .EN}}Free, open-source video editing for Windows, macOS and Linux.{{else}}自由开源的跨平台视频编辑器，<wbr>专注每一帧的创作。{{end}}</p>
 <div class="actions"><a class="btn primary" href="{{.Base}}/download">{{template "i" "download"}}{{if .EN}}Download Oak{{else}}免费下载{{end}}</a><a class="btn" href="{{.Repo}}">{{template "git"}}GitHub{{template "i" "arrow-up-right"}}</a></div>
@@ -25,15 +25,15 @@
 {{template "intro" .}}
 {{else if eq .Path "/download"}}
 <section class="page"><h1>{{if .EN}}Download Oak{{else}}下载 Oak{{end}}</h1>
-<div class="row"><select id="version" aria-label="Version">{{range .List}}<option value="{{$.Base}}/releases/{{.Tag}}" {{if eq $.Release.ID .ID}}selected{{end}}>{{.Tag}}</option>{{end}}</select>{{.Release.Date.Format "2006-01-02"}} <a href="{{.Repo}}/releases/tag/{{.Release.Tag}}">GitHub ↗</a></div>
+{{if .Release.Tag}}<div class="row"><select id="version" aria-label="Version">{{range .List}}<option value="{{$.Base}}/releases/{{.Tag}}" {{if eq $.Release.ID .ID}}selected{{end}}>{{.Tag}}</option>{{end}}</select>{{.Release.Date.Format "2006-01-02"}} <a href="{{.ReleaseRepo}}/releases/tag/{{.Release.Tag}}">GitHub ↗</a></div>{{end}}
 {{if .Release.Pre}}<p>{{if .EN}}Preview build. Back up your projects before testing.{{else}}这是预览版本，试用前请备份工程。{{end}}</p>{{end}}
 <div class="panel">{{range .Release.Assets}}
 <a class="package" href="/api/v1/releases/{{$.Release.ID}}/download?asset_id={{.ID}}"><strong>{{.Label}}</strong><span>{{.Filename}}</span><small>{{.MB}}</small>{{template "i" "download"}}</a>{{end}}</div>
 <h2>{{if .EN}}Release notes{{else}}更新说明{{end}}</h2><div class="notes">{{markdown .Release.Notes}}</div></section>
 {{else if eq .Path "/bug-report"}}
 <section class="page"><h1>{{if .EN}}Report a bug{{else}}反馈问题{{end}}</h1><p>{{if .EN}}Remove private information from attachments before uploading.{{else}}请在上传前移除附件中的个人信息。{{end}}</p>
-<form id="report" class="panel"><label>{{if .EN}}Title{{else}}问题标题{{end}}<input required name="title"></label><label>{{if .EN}}Version{{else}}软件版本{{end}}<input required name="version" placeholder="{{.Release.Tag}}"></label><label>{{if .EN}}Steps to reproduce, expected and actual results{{else}}复现步骤、预期结果和实际表现{{end}}<textarea rows="6" name="content" required></textarea></label><label>{{if .EN}}Email (optional){{else}}邮箱（选填）{{end}}<input type="email" name="email"></label><label>{{if .EN}}Screenshot{{else}}截图{{end}} ≤ 10 MB<input type="file" name="screenshot" accept="image/*"></label><label>{{if .EN}}Log{{else}}日志{{end}} ≤ 10 MB<input type="file" name="log"></label><button class="btn primary">{{if .EN}}Submit{{else}}提交反馈{{end}}</button><output></output></form></section>
+<form id="report" class="panel" method="post" action="/api/v1/bug-reports" enctype="multipart/form-data"><label>{{if .EN}}Title{{else}}问题标题{{end}}<input required name="title" maxlength="255"></label><label>{{if .EN}}Version{{else}}软件版本{{end}}<input required name="version" maxlength="255" placeholder="{{.Release.Tag}}"></label><label>{{if .EN}}Steps to reproduce, expected and actual results{{else}}复现步骤、预期结果和实际表现{{end}}<textarea rows="6" name="content" maxlength="65536" required></textarea></label><label>{{if .EN}}Email (optional){{else}}邮箱（选填）{{end}}<input type="email" name="email" maxlength="255"></label><label>{{if .EN}}Screenshot{{else}}截图{{end}} ≤ 10 MB<input type="file" name="screenshot" accept="image/*"></label><label>{{if .EN}}Log{{else}}日志{{end}} ≤ 10 MB<input type="file" name="log"></label><button class="btn primary">{{if .EN}}Submit{{else}}提交反馈{{end}}</button><output></output></form></section>
 {{else}}
-<section class="page"><h1>Oak Admin</h1><form class="panel" id="admin"><input type="password" name="token" placeholder="Admin token" required><button class="btn">Reports</button> <button class="btn" value="sync">Sync releases</button> <button class="btn" value="status">Status</button><div class="results" aria-live="polite"></div></form></section>
+<section class="page"><h1>Oak Admin</h1><form class="panel" id="admin" method="post"><input id="admin-token" type="password" autocomplete="off" placeholder="Admin token" required><button class="btn">Reports</button> <button class="btn" value="sync">Sync releases</button> <button class="btn" value="status">Status</button><div class="results" aria-live="polite"></div></form></section>
 {{end}}</main>
 <footer>{{template "brand" .}}<small>© Oak Video Editor Community</small><a href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}问题反馈{{end}}</a><a href="{{.Repo}}">GitHub ↗</a></footer></body></html>

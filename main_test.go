@@ -8,8 +8,13 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
 )
 
 func site(t *testing.T) http.Handler {
@@ -44,12 +49,106 @@ func TestPages(t *testing.T) {
 	if w := get(h, "/zh/docs/zh/setup"); w.Header().Get("Location") != "https://docs.oakvideoeditor.org/zh/setup" {
 		t.Fatal(w.Header())
 	}
+	for _, base := range []string{"/en", "/zh"} {
+		w := get(h, base)
+		if w.Code != http.StatusTemporaryRedirect || w.Header().Get("Location") != base+"/" {
+			t.Errorf("%s: got %d -> %q", base, w.Code, w.Header().Get("Location"))
+		}
+	}
+	home := get(h, "/").Body.String()
+	for _, want := range []string{
+		"https://github.com/OakVideoEditorCommunity/oak-editor",
+		"https://github.com/OakVideoEditorCommunity/oak-editor/blob/main/CONTRIBUTING.md",
+	} {
+		if !strings.Contains(home, want) {
+			t.Errorf("home missing %q", want)
+		}
+	}
+	download := get(h, "/download").Body.String()
+	if !strings.Contains(download, "https://github.com/OakVideoEditorCommunity/oak/releases/tag/") {
+		t.Error("download page missing release repo tag link")
+	}
+	adminHTML := get(h, "/admin").Body.String()
+	if strings.Contains(adminHTML, `name="token"`) || !strings.Contains(adminHTML, `id="admin-token"`) || !strings.Contains(adminHTML, `method="post"`) {
+		t.Error("unsafe admin form")
+	}
+	reportHTML := get(h, "/bug-report").Body.String()
+	for _, want := range []string{`method="post"`, `action="/api/v1/bug-reports"`, `enctype="multipart/form-data"`, `maxlength="255"`} {
+		if !strings.Contains(reportHTML, want) {
+			t.Errorf("bug-report form missing %q", want)
+		}
+	}
 	if get(h, "/releases/missing").Code != 404 {
 		t.Fatal("unknown release")
 	}
 	notes, err := markdown("<script>alert(1)</script>")
 	if err != nil || strings.Contains(string(notes), "<script>") {
 		t.Fatal("raw html")
+	}
+}
+
+func TestIcons(t *testing.T) {
+	svg, err := files.ReadFile("web/static/icons.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	symRe := regexp.MustCompile(`id="([^"]+)"`)
+	symbols := map[string]bool{}
+	for _, m := range symRe.FindAllStringSubmatch(string(svg), -1) {
+		symbols[m[1]] = true
+	}
+	refRe := regexp.MustCompile(`template "i" "([^"]+)"`)
+	required := map[string]bool{"play": true, "pause": true}
+	for _, name := range []string{"web/index.html", "web/intro.html", "web/demo.html"} {
+		raw, err := files.ReadFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range refRe.FindAllStringSubmatch(string(raw), -1) {
+			required[m[1]] = true
+		}
+	}
+	for icon := range required {
+		if !symbols[icon] {
+			t.Errorf("missing icon symbol %q in web/static/icons.svg", icon)
+		}
+	}
+}
+
+func TestRefreshValidation(t *testing.T) {
+	site(t)
+	data, err := files.ReadFile("releases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	altPayload := []byte(`[{"tag_name":"v0.9.9-test","body":"new","published_at":"2026-12-20T00:00:00Z","assets":[{"name":"oak-0.9.9-setup.exe","size":123,"browser_download_url":"https://github.com/OakVideoEditorCommunity/oak/releases/download/v0.9.9-test/oak-0.9.9-setup.exe"}]}]`)
+	altSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(altPayload)
+	}))
+	defer altSrv.Close()
+	prev := githubAPIBase
+	defer func() { githubAPIBase = prev }()
+
+	githubAPIBase = altSrv.URL
+	before := catalog.Load()
+	if _, err := refresh("v9.9.9-missing", true); err == nil || !strings.Contains(err.Error(), "not found") {
+		t.Fatalf("expected missing tag error, got %v", err)
+	}
+	if catalog.Load() != before {
+		t.Fatal("missing tag mutated catalog")
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.Write(data)
+	}))
+	defer srv.Close()
+	githubAPIBase = srv.URL
+	tag := before.Releases[0].Tag
+	msg, err := refresh(tag, true)
+	if err != nil || !strings.Contains(msg, "R2 mirror disabled") {
+		t.Fatalf("unexpected mirror-disabled result: msg=%q err=%v", msg, err)
 	}
 }
 
@@ -127,6 +226,80 @@ func checkReports(t *testing.T, h http.Handler) {
 
 func TestReports(t *testing.T) { checkReports(t, site(t)) }
 
+func postReport(t *testing.T, h http.Handler, title, version, content, email, logName string) *httptest.ResponseRecorder {
+	t.Helper()
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	form.WriteField("title", title)
+	form.WriteField("version", version)
+	form.WriteField("content", content)
+	if email != "" {
+		form.WriteField("email", email)
+	}
+	if logName != "" {
+		f, _ := form.CreateFormFile("log", logName)
+		f.Write([]byte("sample log"))
+	}
+	form.Close()
+	req := httptest.NewRequest("POST", "/api/v1/bug-reports", &body)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	return w
+}
+
+func TestReportValidationAndSorting(t *testing.T) {
+	h := site(t)
+	if w := postReport(t, h, strings.Repeat("a", 256), "0.5.2", "steps", "", ""); w.Code != 400 {
+		t.Errorf("long title: got %d", w.Code)
+	}
+	if w := postReport(t, h, "ok", strings.Repeat("a", 256), "steps", "", ""); w.Code != 400 {
+		t.Errorf("long version: got %d", w.Code)
+	}
+	if w := postReport(t, h, "ok", "0.5.2", "steps", strings.Repeat("a", 250)+"@example.com", ""); w.Code != 400 {
+		t.Errorf("long email: got %d", w.Code)
+	}
+	if sanitizeFilename(`..\..\evil.log`, "log") != "evil.log" || sanitizeFilename("", "log") != "log" {
+		t.Error("sanitizeFilename")
+	}
+
+	w1 := postReport(t, h, strings.Repeat("中", 255), "0.5.2", "older", "", strings.Repeat("x", 300)+".log")
+	if w1.Code != 201 {
+		t.Fatalf("first valid report: %d %s", w1.Code, w1.Body.String())
+	}
+	var r1 struct{ ID string }
+	if err := json.Unmarshal(w1.Body.Bytes(), &r1); err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(10 * time.Millisecond)
+	w2 := postReport(t, h, "newer report", strings.Repeat("版", 100), "newer", "", "")
+	if w2.Code != 201 {
+		t.Fatalf("second valid report: %d %s", w2.Code, w2.Body.String())
+	}
+	var r2 struct{ ID string }
+	if err := json.Unmarshal(w2.Body.Bytes(), &r2); err != nil {
+		t.Fatal(err)
+	}
+
+	req := httptest.NewRequest("GET", "/api/admin/bug-reports", nil)
+	req.Header.Set("Authorization", "Bearer test-only")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	var list struct {
+		Reports []map[string]any `json:"reports"`
+	}
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &list) != nil || len(list.Reports) < 2 {
+		t.Fatalf("list reports: %d %s", w.Code, w.Body.String())
+	}
+	if list.Reports[0]["id"] != r2.ID || list.Reports[1]["id"] != r1.ID {
+		t.Errorf("reports not sorted newest-first: %v, %v", list.Reports[0]["id"], list.Reports[1]["id"])
+	}
+	fn, _ := list.Reports[1]["log_filename"].(string)
+	if utf8.RuneCountInString(fn) > 255 || !strings.HasSuffix(fn, ".log") {
+		t.Errorf("unsanitized filename: %q", fn)
+	}
+}
+
 func TestPostgres(t *testing.T) {
 	dsn := os.Getenv("OAK_TEST_DATABASE")
 	if dsn == "" {
@@ -145,6 +318,137 @@ func TestPostgres(t *testing.T) {
 	w := get(h, "/api/v1/releases/latest/download?platform=windows")
 	if w.Code != 302 || strings.Contains(get(h, "/api/v1/stats/downloads").Body.String(), `"total":0`) {
 		t.Error("missing download")
+	}
+	if _, err := db.Exec("UPDATE releases SET release_notes='db-newer-notes',version='Oak Preview',is_prerelease=false WHERE id=$1", first); err != nil {
+		t.Fatal(err)
+	}
+	if err := bootstrapCatalog(); err != nil {
+		t.Fatal(err)
+	}
+	foundNotes := false
+	for _, rel := range catalog.Load().Releases {
+		if rel.ID == first {
+			if rel.Notes == "db-newer-notes" && rel.Version == strings.TrimPrefix(rel.Tag, "v") && rel.Pre == strings.Contains(rel.Tag, "-") {
+				foundNotes = true
+			}
+		}
+	}
+	if !foundNotes {
+		t.Error("bootstrapCatalog overwrote database release notes or failed to normalize version/prerelease")
+	}
+
+	asset := catalog.Load().Releases[0].Assets[0]
+	if _, err := db.Exec("UPDATE release_assets SET r2_key='releases/old/key' WHERE id=$1", asset.ID); err != nil {
+		t.Fatal(err)
+	}
+	data, err := files.ReadFile("releases.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := publish(data); err != nil {
+		t.Fatal(err)
+	}
+	var key string
+	if err := db.QueryRow("SELECT coalesce(r2_key,'') FROM release_assets WHERE id=$1", asset.ID).Scan(&key); err != nil || key != "releases/old/key" {
+		t.Errorf("unchanged asset lost r2_key: key=%q err=%v", key, err)
+	}
+	var raw []map[string]any
+	if err := json.Unmarshal(data, &raw); err != nil {
+		t.Fatal(err)
+	}
+	mutated := false
+	for _, rel := range raw {
+		if rel["tag_name"] != catalog.Load().Releases[0].Tag {
+			continue
+		}
+		for _, item := range rel["assets"].([]any) {
+			m := item.(map[string]any)
+			if m["name"] == asset.Filename {
+				m["size"] = asset.Size + 1
+				mutated = true
+			}
+		}
+	}
+	if !mutated {
+		t.Fatal("failed to locate test asset in releases.json")
+	}
+	mutatedData, err := json.Marshal(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := publish(mutatedData); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.QueryRow("SELECT coalesce(r2_key,'') FROM release_assets WHERE id=$1", asset.ID).Scan(&key); err != nil || key != "" {
+		t.Errorf("changed asset kept stale r2_key: key=%q err=%v", key, err)
+	}
+
+	// Verify withdrawn asset does not resurrect on restart while preserving download logs.
+	withdrawn := catalog.Load().Releases[0].Assets[len(catalog.Load().Releases[0].Assets)-1]
+	if _, err := db.Exec("INSERT INTO download_logs(id,asset_id) VALUES ($1,$2)", uuid.New(), withdrawn.ID); err != nil {
+		t.Fatal(err)
+	}
+	var trimmed []map[string]any
+	if err := json.Unmarshal(data, &trimmed); err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range trimmed {
+		if rel["tag_name"] != catalog.Load().Releases[0].Tag {
+			continue
+		}
+		kept := []any{}
+		for _, item := range rel["assets"].([]any) {
+			if item.(map[string]any)["name"] != withdrawn.Filename {
+				kept = append(kept, item)
+			}
+		}
+		rel["assets"] = kept
+	}
+	trimmedData, err := json.Marshal(trimmed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := publish(trimmedData); err != nil {
+		t.Fatal(err)
+	}
+	if err := bootstrapCatalog(); err != nil {
+		t.Fatal(err)
+	}
+	for _, a := range catalog.Load().Releases[0].Assets {
+		if a.ID == withdrawn.ID {
+			t.Error("withdrawn asset resurrected after bootstrapCatalog")
+		}
+	}
+	var logCount int
+	if err := db.QueryRow("SELECT count(*) FROM download_logs WHERE asset_id=$1", withdrawn.ID).Scan(&logCount); err != nil || logCount == 0 {
+		t.Errorf("withdrawn asset lost download logs: count=%d err=%v", logCount, err)
+	}
+	if _, err := db.Exec("UPDATE release_assets SET sync_status='removed'"); err != nil {
+		t.Fatal(err)
+	}
+	if err := bootstrapCatalog(); err != nil {
+		t.Fatal(err)
+	}
+	if len(catalog.Load().Releases) != 0 {
+		t.Error("all-removed database fell back to stale snapshot")
+	}
+	if get(h, "/").Code != 200 || get(h, "/download").Code != 200 || get(h, "/api/v1/update/latest").Code != 404 {
+		t.Error("empty catalog handling failed")
+	}
+	if err := publish(data); err != nil {
+		t.Fatal(err)
+	}
+
+	nullID := uuid.NewString()
+	if _, err := db.Exec(`INSERT INTO bug_reports(id,title,app_version,content,log_key,log_filename) VALUES ($1,'null filename','0.5.2','body','bug-reports/x/log',NULL)`, nullID); err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest("GET", "/api/admin/bug-reports", nil)
+	req.Header.Set("Authorization", "Bearer test-only")
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	if rec.Code != 200 || strings.Contains(rec.Body.String(), "<nil>") || !strings.Contains(rec.Body.String(), `"log_filename":"log"`) {
+		t.Errorf("null filename handling failed: %d %s", rec.Code, rec.Body.String())
 	}
 	checkReports(t, h)
 }
