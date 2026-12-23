@@ -4,10 +4,21 @@
 <!doctype html>
 <html lang="{{if .EN}}en{{else}}zh-CN{{end}}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}} {{.Release.Tag}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}</title>
+<title>{{if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}</title>
 <meta name="theme-color" content="#081514">
-{{if or (eq .Path "/admin") (eq .Path "/bug-report")}}<meta name="robots" content="noindex">{{end}}
 <meta name="description" content="{{if .EN}}Explore Oak, an open-source desktop video editor with proxy editing, OpenFX, OCIO and timeline interchange.{{else}}了解 Oak 开源桌面视频编辑器的多轨剪辑、代理工作流、OpenFX 插件和 OCIO 色彩管理，下载 Windows、macOS 和 Linux 版本。{{end}}">
+{{if or (eq .Path "/admin") (eq .Path "/bug-report")}}<meta name="robots" content="noindex">{{else}}<link rel="canonical" href="{{.CanonicalURL}}">
+<link rel="alternate" hreflang="zh-CN" href="{{.ZhURL}}">
+<link rel="alternate" hreflang="en" href="{{.EnURL}}">
+<link rel="alternate" hreflang="x-default" href="{{.ZhURL}}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Oak Video Editor">
+<meta property="og:url" content="{{.CanonicalURL}}">
+<meta property="og:title" content="{{if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}">
+<meta property="og:description" content="{{if .EN}}Explore Oak, an open-source desktop video editor with proxy editing, OpenFX, OCIO and timeline interchange.{{else}}了解 Oak 开源桌面视频编辑器的多轨剪辑、代理工作流、OpenFX 插件和 OCIO 色彩管理，下载 Windows、macOS 和 Linux 版本。{{end}}">
+<meta property="og:image" content="{{.OGImage}}">
+<meta property="og:locale" content="{{if .EN}}en_US{{else}}zh_CN{{end}}">
+<meta name="twitter:card" content="summary_large_image">{{end}}
 <link rel="icon" href="/static/oak.svg"><link rel="stylesheet" href="/static/site.css"><script defer src="/static/site.js"></script></head>
 <body>
 <header>{{template "brand" .}}
@@ -19,21 +30,25 @@
 {{if .Release.Tag}}<a class="badge" href="{{.Base}}/releases/{{.Release.Tag}}"><b></b>{{.Release.Tag}} <span></span>{{if .EN}}Release notes{{else}}查看更新{{end}}{{template "i" "chevron-right"}}</a>{{end}}
 <h1>Oak Video Editor</h1>
 <p>{{if .EN}}Free, open-source video editing for Windows, macOS and Linux.{{else}}自由开源的跨平台视频编辑器，<wbr>专注每一帧的创作。{{end}}</p>
-<div class="actions"><a class="btn primary" href="{{.Base}}/download">{{template "i" "download"}}{{if .EN}}Download Oak{{else}}免费下载{{end}}</a><a class="btn" href="{{.Repo}}">{{template "git"}}GitHub{{template "i" "arrow-up-right"}}</a></div>
+<div class="actions"><a class="btn primary" href="{{.Base}}/download">{{template "i" "download"}}{{if .EN}}Download Oak{{else}}免费下载{{end}}</a><a class="btn" href="{{.Repo}}" target="_blank" rel="noopener">{{template "git"}}GitHub{{template "i" "arrow-up-right"}}</a></div>
 </section>
 {{template "demo" .}}
 {{template "intro" .}}
 {{else if eq .Path "/download"}}
 <section class="page"><h1>{{if .EN}}Download Oak{{else}}下载 Oak{{end}}</h1>
-{{if .Release.Tag}}<div class="row"><select id="version" aria-label="Version">{{range .List}}<option value="{{$.Base}}/releases/{{.Tag}}" {{if eq $.Release.ID .ID}}selected{{end}}>{{.Tag}}</option>{{end}}</select>{{.Release.Date.Format "2006-01-02"}} <a href="{{.ReleaseRepo}}/releases/tag/{{.Release.Tag}}">GitHub ↗</a></div>{{end}}
-{{if .Release.Pre}}<p>{{if .EN}}Preview build. Back up your projects before testing.{{else}}这是预览版本，试用前请备份工程。{{end}}</p>{{end}}
-<div class="panel">{{range .Release.Assets}}
-<a class="package" href="/api/v1/releases/{{$.Release.ID}}/download?asset_id={{.ID}}"><strong>{{.Label}}</strong><span>{{.Filename}}</span><small>{{.MB}}</small>{{template "i" "download"}}</a>{{end}}</div>
-<h2>{{if .EN}}Release notes{{else}}更新说明{{end}}</h2><div class="notes">{{markdown .Release.Notes}}</div></section>
+{{if .List}}
+{{if .Release.Tag}}<div class="row"><select id="version" aria-label="{{if .EN}}Version{{else}}版本{{end}}">{{range .List}}<option value="{{$.Base}}/releases/{{.Tag}}" {{if eq $.Release.ID .ID}}selected{{end}}>{{.Tag}}</option>{{end}}</select><span class="meta-date">{{.Release.Date.Format "2006-01-02"}}</span><span class="dl-total" id="dl-total" hidden></span><a href="{{.ReleaseRepo}}/releases/tag/{{.Release.Tag}}" target="_blank" rel="noopener">GitHub ↗</a></div>{{end}}
+{{if .Release.Pre}}<p class="notice">{{if .EN}}Preview build. Back up your projects before testing.{{else}}这是预览版本，试用前请备份工程。{{end}}</p>{{end}}
+<div class="panel packages">{{range .Release.Assets}}
+<a class="package" href="/api/v1/releases/{{$.Release.ID}}/download?asset_id={{.ID}}" data-platform="{{.Platform}}" data-arch="{{.Arch}}" data-asset-id="{{.ID}}"><div class="pkg-main"><div class="pkg-head"><strong>{{.Label}}</strong>{{if .ArchLabel}}<span class="tag arch">{{.ArchLabel}}</span>{{end}}{{if .Ext}}<span class="tag ext">{{.Ext}}</span>{{end}}</div><span class="pkg-file">{{.Filename}}</span></div><div class="pkg-meta"><small class="pkg-count" hidden></small><small class="pkg-size">{{.MB}}</small>{{template "i" "download"}}</div></a>{{end}}</div>
+<h2>{{if .EN}}Release notes{{else}}更新说明{{end}}</h2><div class="notes">{{markdown .Release.Notes}}</div>
+{{else}}
+<div class="panel empty-state"><p>{{if .EN}}No release packages are currently available. Visit GitHub Releases to check for the latest builds.{{else}}当前暂无可下载的安装包，请稍后重试或前往 GitHub Releases 查看最新构建。{{end}}</p><a class="btn small" href="{{.ReleaseRepo}}/releases" target="_blank" rel="noopener">GitHub Releases ↗</a></div>
+{{end}}</section>
 {{else if eq .Path "/bug-report"}}
 <section class="page"><h1>{{if .EN}}Report a bug{{else}}反馈问题{{end}}</h1><p>{{if .EN}}Remove private information from attachments before uploading.{{else}}请在上传前移除附件中的个人信息。{{end}}</p>
 <form id="report" class="panel" method="post" action="/api/v1/bug-reports" enctype="multipart/form-data"><label>{{if .EN}}Title{{else}}问题标题{{end}}<input required name="title" maxlength="255"></label><label>{{if .EN}}Version{{else}}软件版本{{end}}<input required name="version" maxlength="255" placeholder="{{.Release.Tag}}"></label><label>{{if .EN}}Steps to reproduce, expected and actual results{{else}}复现步骤、预期结果和实际表现{{end}}<textarea rows="6" name="content" maxlength="65536" required></textarea></label><label>{{if .EN}}Email (optional){{else}}邮箱（选填）{{end}}<input type="email" name="email" maxlength="255"></label><label>{{if .EN}}Screenshot{{else}}截图{{end}} ≤ 10 MB<input type="file" name="screenshot" accept="image/*"></label><label>{{if .EN}}Log{{else}}日志{{end}} ≤ 10 MB<input type="file" name="log"></label><button class="btn primary">{{if .EN}}Submit{{else}}提交反馈{{end}}</button><output></output></form></section>
 {{else}}
 <section class="page"><h1>Oak Admin</h1><form class="panel" id="admin" method="post"><input id="admin-token" type="password" autocomplete="off" placeholder="Admin token" required><button class="btn">Reports</button> <button class="btn" value="sync">Sync releases</button> <button class="btn" value="status">Status</button><div class="results" aria-live="polite"></div></form></section>
 {{end}}</main>
-<footer>{{template "brand" .}}<small>© Oak Video Editor Community</small><a href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}问题反馈{{end}}</a><a href="{{.Repo}}">GitHub ↗</a></footer></body></html>
+<footer>{{template "brand" .}}<small>© Oak Video Editor Community</small><div class="foot-links"><a href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}问题反馈{{end}}</a><a href="mailto:dev@oakvideoeditor.org">{{if .EN}}Mailing List{{else}}邮件列表{{end}}</a><a href="https://t.me/oakvideoeditor" target="_blank" rel="noopener">Telegram ↗</a><a href="https://www.facebook.com/groups/oakvideoeditor/" target="_blank" rel="noopener">Facebook ↗</a><a href="{{.Repo}}" target="_blank" rel="noopener">GitHub ↗</a></div></footer></body></html>

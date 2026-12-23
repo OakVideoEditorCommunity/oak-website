@@ -54,6 +54,16 @@ func releaseRepoURL() string {
 	return repoURL(env("GITHUB__OWNER", "OakVideoEditorCommunity"), env("GITHUB__REPO", "oak"))
 }
 
+func publicURL() string {
+	const fallback = "https://www.oakvideoeditor.org"
+	raw := strings.TrimSpace(env("SERVER__PUBLIC_URL", fallback))
+	u, err := url.Parse(raw)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return fallback
+	}
+	return strings.TrimRight(u.String(), "/")
+}
+
 func routes() http.Handler {
 	m := http.NewServeMux()
 	assets, _ := fs.Sub(files, "web/static")
@@ -88,6 +98,7 @@ func routes() http.Handler {
 				if len(list) > 0 {
 					current = list[0]
 				}
+				canonPath := path
 				if v := r.PathValue("version"); v != "" {
 					found := false
 					for _, rel := range list {
@@ -101,20 +112,26 @@ func routes() http.Handler {
 						http.NotFound(w, r)
 						return
 					}
+					canonPath = "/releases/" + url.PathEscape(current.Tag)
 					path = "/download"
 				}
 				alt := "/en"
+				siteURL := publicURL()
+				zhURL := siteURL + canonPath
+				enURL := siteURL + "/en" + canonPath
+				canonicalURL := zhURL
 				if base == "/en" {
 					alt = ""
+					canonicalURL = enURL
 				}
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
 				if err := pages.ExecuteTemplate(w, "index.html", object{
 					"Shots": []string{"Summit", "Forest", "Sunrise", "Glacier"},
 					"EN":    base == "/en", "Base": base, "Alt": alt + strings.TrimPrefix(r.URL.Path, base),
 					"Path": path, "Release": current, "List": list,
+					"CanonicalURL": canonicalURL, "ZhURL": zhURL, "EnURL": enURL, "OGImage": siteURL + "/static/editor.png",
 					"Repo": editorRepoURL(), "ReleaseRepo": releaseRepoURL(),
 				}); err != nil {
-
 					log.Print(err)
 				}
 			})

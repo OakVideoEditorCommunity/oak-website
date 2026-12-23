@@ -22,6 +22,7 @@ func site(t *testing.T) http.Handler {
 	t.Setenv("APP__DATA_DIR", t.TempDir())
 	t.Setenv("APP__ADMIN__TOKEN", "test-only")
 	t.Setenv("APP__SMTP__HOST", "")
+	t.Setenv("APP__SERVER__PUBLIC_URL", "")
 	data, err := files.ReadFile("releases.json")
 	if err != nil {
 		t.Fatal(err)
@@ -59,24 +60,78 @@ func TestPages(t *testing.T) {
 	for _, want := range []string{
 		"https://github.com/OakVideoEditorCommunity/oak-editor",
 		"https://github.com/OakVideoEditorCommunity/oak-editor/blob/main/CONTRIBUTING.md",
+		`<img src="/static/editor.png"`,
+		`href="mailto:dev@oakvideoeditor.org"`,
+		`href="https://t.me/oakvideoeditor"`,
+		`href="https://www.facebook.com/groups/oakvideoeditor/"`,
+		`<link rel="canonical" href="https://www.oakvideoeditor.org/">`,
+		`<link rel="alternate" hreflang="zh-CN" href="https://www.oakvideoeditor.org/">`,
+		`<link rel="alternate" hreflang="en" href="https://www.oakvideoeditor.org/en/">`,
+		`<link rel="alternate" hreflang="x-default" href="https://www.oakvideoeditor.org/">`,
+		`<meta property="og:image" content="https://www.oakvideoeditor.org/static/editor.png">`,
 	} {
 		if !strings.Contains(home, want) {
 			t.Errorf("home missing %q", want)
 		}
 	}
+	if strings.Contains(home, `content="noindex"`) {
+		t.Error("home should not be noindex")
+	}
+	enHome := get(h, "/en/").Body.String()
+	for _, want := range []string{
+		`<link rel="canonical" href="https://www.oakvideoeditor.org/en/">`,
+		`<link rel="alternate" hreflang="zh-CN" href="https://www.oakvideoeditor.org/">`,
+		`<link rel="alternate" hreflang="en" href="https://www.oakvideoeditor.org/en/">`,
+	} {
+		if !strings.Contains(enHome, want) {
+			t.Errorf("en home missing %q", want)
+		}
+	}
 	download := get(h, "/download").Body.String()
-	if !strings.Contains(download, "https://github.com/OakVideoEditorCommunity/oak/releases/tag/") {
-		t.Error("download page missing release repo tag link")
+	for _, want := range []string{
+		"https://github.com/OakVideoEditorCommunity/oak/releases/tag/",
+		`data-platform="windows"`,
+		`data-arch="x86_64"`,
+		`data-asset-id="`,
+		`<span class="tag arch">x86_64</span>`,
+		`<span class="tag arch">ARM64</span>`,
+		`<span class="tag ext">.exe</span>`,
+		`<span class="tag ext">.dmg</span>`,
+		`<span class="tag ext">.AppImage</span>`,
+		`<span class="tag ext">.pkg.tar.zst</span>`,
+		`<link rel="alternate" hreflang="en" href="https://www.oakvideoeditor.org/en/download">`,
+		`<meta property="og:image" content="https://www.oakvideoeditor.org/static/editor.png">`,
+	} {
+		if !strings.Contains(download, want) {
+			t.Errorf("download page missing %q", want)
+		}
+	}
+	relTag := catalog.Load().Releases[0].Tag
+	relPage := get(h, "/en/releases/"+relTag).Body.String()
+	for _, want := range []string{
+		`<link rel="canonical" href="https://www.oakvideoeditor.org/en/releases/` + relTag + `">`,
+		`<link rel="alternate" hreflang="zh-CN" href="https://www.oakvideoeditor.org/releases/` + relTag + `">`,
+		`<link rel="alternate" hreflang="en" href="https://www.oakvideoeditor.org/en/releases/` + relTag + `">`,
+	} {
+		if !strings.Contains(relPage, want) {
+			t.Errorf("release page missing %q", want)
+		}
 	}
 	adminHTML := get(h, "/admin").Body.String()
-	if strings.Contains(adminHTML, `name="token"`) || !strings.Contains(adminHTML, `id="admin-token"`) || !strings.Contains(adminHTML, `method="post"`) {
-		t.Error("unsafe admin form")
+	if strings.Contains(adminHTML, `name="token"`) || !strings.Contains(adminHTML, `id="admin-token"`) || !strings.Contains(adminHTML, `method="post"`) || !strings.Contains(adminHTML, `<meta name="robots" content="noindex">`) {
+		t.Error("unsafe admin form or missing noindex")
+	}
+	if strings.Contains(adminHTML, `hreflang=`) || strings.Contains(adminHTML, `og:image`) {
+		t.Error("admin page should not expose public SEO tags")
 	}
 	reportHTML := get(h, "/bug-report").Body.String()
-	for _, want := range []string{`method="post"`, `action="/api/v1/bug-reports"`, `enctype="multipart/form-data"`, `maxlength="255"`} {
+	for _, want := range []string{`method="post"`, `action="/api/v1/bug-reports"`, `enctype="multipart/form-data"`, `maxlength="255"`, `<meta name="robots" content="noindex">`} {
 		if !strings.Contains(reportHTML, want) {
 			t.Errorf("bug-report form missing %q", want)
 		}
+	}
+	if strings.Contains(reportHTML, `hreflang=`) || strings.Contains(reportHTML, `og:image`) {
+		t.Error("bug-report page should not expose public SEO tags")
 	}
 	if get(h, "/releases/missing").Code != 404 {
 		t.Fatal("unknown release")
@@ -84,6 +139,45 @@ func TestPages(t *testing.T) {
 	notes, err := markdown("<script>alert(1)</script>")
 	if err != nil || strings.Contains(string(notes), "<script>") {
 		t.Fatal("raw html")
+	}
+}
+
+func TestAssetHelpers(t *testing.T) {
+	cases := []struct {
+		asset Asset
+		arch  string
+		ext   string
+	}{
+		{Asset{Arch: "arm64", Filename: "Oak-macOS-arm64.dmg"}, "ARM64", ".dmg"},
+		{Asset{Arch: "x86_64", Filename: "oak-editor_0.5.2_x86_64.AppImage"}, "x86_64", ".AppImage"},
+		{Asset{Arch: "x86_64", Filename: "oak-editor-0.5.2-1-x86_64.pkg.tar.zst"}, "x86_64", ".pkg.tar.zst"},
+		{Asset{Arch: "", Filename: "oak-editor_0.5.2_x64-setup.exe"}, "", ".exe"},
+		{Asset{Arch: "", Filename: "readme.txt"}, "", ""},
+	}
+	for _, tc := range cases {
+		if got := tc.asset.ArchLabel(); got != tc.arch {
+			t.Errorf("ArchLabel(%q) = %q, want %q", tc.asset.Arch, got, tc.arch)
+		}
+		if got := tc.asset.Ext(); got != tc.ext {
+			t.Errorf("Ext(%q) = %q, want %q", tc.asset.Filename, got, tc.ext)
+		}
+	}
+}
+
+func TestPublicURL(t *testing.T) {
+	for _, tc := range []struct{ raw, want string }{
+		{"", "https://www.oakvideoeditor.org"},
+		{"https://oak.example.org/", "https://oak.example.org"},
+		{"http://localhost:8080/oak/", "http://localhost:8080/oak"},
+		{"javascript:alert(1)", "https://www.oakvideoeditor.org"},
+		{"https://user:pass@oak.example.org", "https://www.oakvideoeditor.org"},
+		{"https://oak.example.org/?a=1", "https://www.oakvideoeditor.org"},
+		{"https://oak.example.org/#frag", "https://www.oakvideoeditor.org"},
+	} {
+		t.Setenv("APP__SERVER__PUBLIC_URL", tc.raw)
+		if got := publicURL(); got != tc.want {
+			t.Errorf("publicURL(%q) = %q, want %q", tc.raw, got, tc.want)
+		}
 	}
 }
 
@@ -432,8 +526,13 @@ func TestPostgres(t *testing.T) {
 	if len(catalog.Load().Releases) != 0 {
 		t.Error("all-removed database fell back to stale snapshot")
 	}
-	if get(h, "/").Code != 200 || get(h, "/download").Code != 200 || get(h, "/api/v1/update/latest").Code != 404 {
+	emptyDownload := get(h, "/download")
+	if get(h, "/").Code != 200 || emptyDownload.Code != 200 || get(h, "/api/v1/update/latest").Code != 404 {
 		t.Error("empty catalog handling failed")
+	}
+	emptyBody := emptyDownload.Body.String()
+	if !strings.Contains(emptyBody, "OakVideoEditorCommunity/oak/releases") || !strings.Contains(emptyBody, "</html>") || strings.Contains(emptyBody, `class="package"`) {
+		t.Error("empty download page did not render fallback state cleanly")
 	}
 	if err := publish(data); err != nil {
 		t.Fatal(err)
