@@ -633,3 +633,18 @@ func TestWebAdminLinks(t *testing.T) {
 		}
 	}
 }
+
+func TestAIEditingGuide(t *testing.T) {
+	h := site(t)
+	for _, lang := range []string{"", "/en"} {
+		home := get(h, lang+"/").Body.String()
+		if strings.Count(home, `id="ai"`) != 1 || !strings.Contains(home, `href="`+lang+`/#ai"`) {
+			t.Errorf("missing AI section or navigation on %s/", lang)
+		}
+		for _, chapter := range []string{"assistant", "ai-edit", "ai-media"} {
+			if !strings.Contains(home, "https://docs.oakvideoeditor.org"+lang+"/"+chapter+".html") {
+				t.Errorf("missing %s link on %s/", chapter, lang)
+			}
+		}
+	}
+}

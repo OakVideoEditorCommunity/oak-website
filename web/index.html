@@ -6,7 +6,7 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{{if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}</title>
 <meta name="theme-color" content="#081514">
-<meta name="description" content="{{if .EN}}Explore Oak, an open-source desktop video editor with proxy editing, OpenFX, OCIO and timeline interchange.{{else}}了解 Oak 开源桌面视频编辑器的多轨剪辑、代理工作流、OpenFX 插件和 OCIO 色彩管理，下载 Windows、macOS 和 Linux 版本。{{end}}">
+<meta name="description" content="{{if .EN}}Find quotes, compare frames and rough-cut interviews with Oak AI. Edit with local Whisper transcription, multitrack tools, OpenFX and OCIO.{{else}}用 Oak AI 查找采访原话、对比画面、完成粗剪和字幕，结合本地 Whisper 转写、多轨剪辑、OpenFX 与 OCIO 精修成片。{{end}}">
 {{if or (eq .Path "/admin") (eq .Path "/bug-report")}}<meta name="robots" content="noindex">{{else}}<link rel="canonical" href="{{.CanonicalURL}}">
 <link rel="alternate" hreflang="zh-CN" href="{{.ZhURL}}">
 <link rel="alternate" hreflang="en" href="{{.EnURL}}">
@@ -15,23 +15,25 @@
 <meta property="og:site_name" content="Oak Video Editor">
 <meta property="og:url" content="{{.CanonicalURL}}">
 <meta property="og:title" content="{{if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}">
-<meta property="og:description" content="{{if .EN}}Explore Oak, an open-source desktop video editor with proxy editing, OpenFX, OCIO and timeline interchange.{{else}}了解 Oak 开源桌面视频编辑器的多轨剪辑、代理工作流、OpenFX 插件和 OCIO 色彩管理，下载 Windows、macOS 和 Linux 版本。{{end}}">
+<meta property="og:description" content="{{if .EN}}Find quotes, compare frames and rough-cut interviews with Oak AI. Edit with local Whisper transcription, multitrack tools, OpenFX and OCIO.{{else}}用 Oak AI 查找采访原话、对比画面、完成粗剪和字幕，结合本地 Whisper 转写、多轨剪辑、OpenFX 与 OCIO 精修成片。{{end}}">
 <meta property="og:image" content="{{.OGImage}}">
 <meta property="og:locale" content="{{if .EN}}en_US{{else}}zh_CN{{end}}">
 <meta name="twitter:card" content="summary_large_image">{{end}}
-<link rel="icon" href="/static/oak.svg"><link rel="stylesheet" href="/static/site.css?v=3"><script defer src="/static/site.js"></script></head>
+<link rel="icon" href="/static/oak.svg"><link rel="stylesheet" href="/static/site.css?v=4"><script defer src="/static/site.js"></script></head>
 <body>
 <header>{{template "brand" .}}
-<nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a></nav>
+<nav id="nav"><a class="ai-nav" href="{{.Base}}/#ai">{{if .EN}}AI editing{{else}}AI 剪辑{{end}}</a><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a></nav>
 <div class="tools"><a href="{{.Alt}}">{{template "i" "globe"}}{{if .EN}}中文{{else}}EN{{end}}</a><a class="btn small" href="{{.Base}}/download">{{template "i" "download"}}{{if .EN}}Download{{else}}下载 Oak{{end}}</a><button id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false">{{template "i" "menu"}}</button></div></header>
 <main>
 {{if eq .Path "/"}}
 <section class="hero">
 {{if .Release.Tag}}<a class="badge" href="{{.Base}}/releases/{{.Release.Tag}}"><b></b>{{.Release.Tag}} <span></span>{{if .EN}}Release notes{{else}}查看更新{{end}}{{template "i" "chevron-right"}}</a>{{end}}
 <h1>Oak Video Editor</h1>
-<p>{{if .EN}}Free, open-source video editing for Windows, macOS and Linux.{{else}}自由开源的跨平台视频编辑器，<wbr>专注每一帧的创作。{{end}}</p>
+<p>{{if .EN}}Find the right words with Oak AI. Turn them into a rough cut you can refine.{{else}}用 AI 找到采访里的好句子，<wbr>把它们剪成能继续精修的初稿。{{end}}</p>
+<a class="ai-tour" href="#ai">{{if .EN}}Explore AI editing{{else}}看看 AI 怎么剪{{end}} ↓</a>
 <div class="actions"><a class="btn primary" href="{{.Base}}/download">{{template "i" "download"}}{{if .EN}}Download Oak{{else}}免费下载{{end}}</a><a class="btn" href="{{.Repo}}" target="_blank" rel="noopener">{{template "git"}}GitHub{{template "i" "arrow-up-right"}}</a></div>
 </section>
+{{template "ai" .}}
 <figure id="screenshot">
 <a class="shot-link" href="/static/editor.png" target="_blank" rel="noopener"><img src="/static/editor.png" width="3839" height="2085" fetchpriority="high" alt="{{if .EN}}Oak desktop with SMPTE color bars, Effect Library, Inspector and a five-second clip on V1{{else}}Oak 实机界面，节目监视器显示 SMPTE 彩条，下方 V1 轨道上有五秒片段，两侧为效果库和检查器{{end}}"></a>
 <figcaption>{{if .EN}}Oak 0.6 · Desktop workspace{{else}}Oak 0.6 · 桌面实机截图{{end}} <a href="/static/editor.png" target="_blank" rel="noopener">{{if .EN}}Full resolution{{else}}查看原图{{end}} ↗</a> <a href="{{.DocsBase}}{{if .EN}}en/{{end}}">{{if .EN}}Try this exercise{{else}}跟着手册做出这段彩条{{end}} →</a></figcaption>

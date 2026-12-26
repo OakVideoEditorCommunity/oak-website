@@ -1,0 +1,46 @@
+{{define "ai"}}
+<section id="ai" class="ai-showcase" aria-labelledby="ai-title">
+  <div class="ai-intro">
+    <small>OAK AI　/　{{if .EN}}INTERVIEW EDIT{{else}}采访剪辑{{end}}</small>
+    <h2 id="ai-title">{{if .EN}}Turn three interviews into a 30-second opener{{else}}三段采访，<br>剪出 30 秒开场{{end}}</h2>
+    <p>{{if .EN}}Search local Whisper transcripts for a memorable line. With your permission, Oak AI can compare frames, trim pauses and place clips on the current timeline. Review each cut, stop the task or undo an edit.{{else}}从本地 Whisper 转写中找出值得保留的原话。授权后，Oak AI 可以对比画面、修剪停顿，把片段排到当前时间线上。你可以逐个检查切点，随时停止或撤销。{{end}}</p>
+    <a href="{{.DocsBase}}{{if .EN}}en/{{end}}ai-edit.html">{{if .EN}}Follow the interview tutorial{{else}}跟着教程剪一次采访{{end}} →</a>
+  </div>
+  <fieldset class="ai-example">
+    <legend>{{if .EN}}Example prompts and edits{{else}}指令与剪辑示例{{end}}</legend>
+    <div class="ai-steps">
+      <label><input type="radio" name="ai-step" value="find" checked>01　{{if .EN}}Find{{else}}找原话{{end}}</label>
+      <label><input type="radio" name="ai-step" value="cut">02　{{if .EN}}Cut{{else}}做粗剪{{end}}</label>
+      <label><input type="radio" name="ai-step" value="finish">03　{{if .EN}}Refine{{else}}调节奏{{end}}</label>
+    </div>
+    <div class="ai-stage ai-find">
+      <blockquote>{{if .EN}}“Find one answer from each guest about their first live show. Give me the exact words and timecodes. Leave the timeline alone.”{{else}}“每位嘉宾各找一句谈第一次登台的回答。给我原话和时间码，先别动时间线。”{{end}}</blockquote>
+      <div class="ai-quotes">
+        <div><b>A</b><time>00:02:14</time>{{if .EN}}I nearly left before the show.{{else}}开演前，我差点跑了。{{end}}</div>
+        <div><b>B</b><time>00:08:31</time>{{if .EN}}The lights came up. I froze.{{else}}灯一亮，我就愣住了。{{end}}</div>
+        <div><b>C</b><time>00:04:06</time>{{if .EN}}Then I heard my dad clap.{{else}}后来，我听见了爸爸的掌声。{{end}}</div>
+      </div>
+    </div>
+    <div class="ai-stage ai-cut">
+      <blockquote>{{if .EN}}“Open with the lights coming up. Cut to the guest who almost left. Finish on the applause. Keep the original sound and aim for 30 seconds.”{{else}}“从灯亮的瞬间开始，接上差点跑掉的嘉宾，最后落在掌声上。保留原声，剪成大约 30 秒。”{{end}}</blockquote>
+      {{template "ai-tracks" .}}
+    </div>
+    <div class="ai-stage ai-finish">
+      <blockquote>{{if .EN}}“Hold the pause before the applause for another second. Take that second from the end of the middle shot. Add captions to the final cut.”{{else}}“掌声响起前，多留一秒停顿。从中间镜头的尾部省出这一秒。按剪好的顺序加字幕。”{{end}}</blockquote>
+      {{template "ai-tracks" .}}
+      <div class="ai-sub">{{if .EN}}Then I heard my dad clap.{{else}}后来，我听见了爸爸的掌声。{{end}}</div>
+    </div>
+  </fieldset>
+  <div class="ai-more">
+    <div><h3>{{if .EN}}Choose the cut by eye{{else}}看表情，选切点{{end}}</h3><p>{{if .EN}}Ask a vision model to compare up to ten frames at a time. Keep a glance or a breath that a transcript misses.{{else}}让支持视觉的模型一次对比最多 10 帧，看看说话前的眼神和停顿，决定从哪一帧切入。{{end}}</p></div>
+    <div><h3>{{if .EN}}Keep editing in context{{else}}接着对话，继续精修{{end}}</h3><p>{{if .EN}}Ask for titles, transitions, keyframes or adjustments to installed OpenFX effects. Check tool calls in the conversation.{{else}}在同一段对话里添加标题、转场和关键帧，调整可用的 OpenFX 效果。每次调用了什么工具，都能在对话中查看。{{end}}</p></div>
+    <div><h3>{{if .EN}}Create supporting shots{{else}}生成补充画面{{end}}</h3><p>{{if .EN}}Configure local ComfyUI or a cloud service to generate images or video and import the results into your project.{{else}}单独接入本地 ComfyUI 或云端生成服务，生成采访背景图或补充视频，直接导入当前项目。{{end}} <a href="{{.DocsBase}}{{if .EN}}en/{{end}}ai-media.html">{{if .EN}}Generation guide{{else}}查看生成步骤{{end}} ↗</a></p></div>
+  </div>
+  <div class="ai-info">{{if .EN}}Whisper runs locally. Oak AI needs a compatible chat service. Cloud services may receive authorized media and charge for requests.{{else}}Whisper 可在本机运行。AI 助手需配置兼容的聊天服务。云端服务可能接收获准共享的素材并产生费用。{{end}}
+  <a href="{{.DocsBase}}{{if .EN}}en/{{end}}assistant.html">{{if .EN}}Setup and permissions{{else}}配置与权限说明{{end}} ↗</a></div>
+</section>
+{{end}}
+{{define "ai-tracks"}}
+<div class="ai-scale" aria-hidden="true"><span>00:00</span><span>00:10</span><span>00:20</span><span>00:30</span></div>
+<div class="ai-tracks"><span>B · 8s</span><span>A · <span class="before-cut">12s</span><span class="after-cut">11s</span></span><span>C · <span class="before-cut">10s</span><span class="after-cut">11s</span></span></div>
+{{end}}
