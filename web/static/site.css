@@ -1230,3 +1230,69 @@ progress {
     width: 100%;
   }
 }
+
+.webadmin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(22px, 4vw, 48px);
+  padding: clamp(22px, 3vw, 40px);
+  width: min(86%, 1080px);
+  margin: 50px auto;
+  scroll-margin-top: 24px;
+  background: radial-gradient(ellipse at right bottom, #1b4237, transparent 68%), #101c1d;
+}
+.page .webadmin {
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(210px, 36%);
+}
+.webadmin small, .wa-jump, .wa-links a:not(.btn), .wa-files .icon {
+  color: var(--mint);
+}
+.webadmin small {
+  font: 14px monospace;
+  letter-spacing: .09em;
+}
+.webadmin h2 {
+  margin: 8px 0 16px;
+  font-size: clamp(26px, 3.1vw, 40px);
+}
+.webadmin img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 10px;
+  box-shadow: 0 12px 24px #0003;
+}
+.webadmin p {
+  font-size: 16px;
+  line-height: 1.75;
+  color: #c3ceca;
+  margin: 0 0 12px;
+}
+.wa-links {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 14px;
+}
+.wa-files a {
+  padding: 12px 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 780px) {
+  .webadmin, .page .webadmin {
+    grid-template-columns: minmax(0, 1fr);
+    width: 90%;
+  }
+  .page .webadmin { width: 100%; }
+}
+.wa-links .primary {
+  height: 40px;
+  padding: 0 15px;
+}

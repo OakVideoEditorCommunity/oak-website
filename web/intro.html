@@ -15,6 +15,7 @@
 <article>{{template "i" "network"}}{{if .EN}}<h3>Timeline interchange</h3>Use OpenTimelineIO and Final Cut Pro XML to exchange sequences with Resolve, Premiere Pro and Final Cut Pro. Check plug-ins and transitions after transfer.{{else}}<h3>跨软件交接</h3>通过 OpenTimelineIO 和 Final Cut Pro XML 与 DaVinci Resolve、Premiere Pro、Final Cut Pro 交换时间线。交接后请复核第三方效果和转场。{{end}}</article>
 <article>{{template "i" "database"}}{{if .EN}}<h3>Project history</h3>Oak writes changes to a local SQLite database by default. Snapshots and a change journal preserve project state. PostgreSQL is also supported.{{else}}<h3>工程自动保存</h3>剪辑操作默认实时写入本地 SQLite 数据库，通过快照和变更日志记录工程状态。也可使用 PostgreSQL，或导出 .ove 文件用于交换。{{end}}</article>
 </div><details class="demo-disclosure"><summary>{{if .EN}}Try the interactive concept{{else}}体验网页剪辑示意{{end}}</summary>{{template "demo" .}}</details></section>
+{{template "webadmin" .}}
 <section class="block" id="roadmap"><small>03 / ROADMAP</small><h2>{{if .EN}}Development roadmap{{else}}开发路线图{{end}}</h2>
 {{if .EN}}
 <p>Follow the work by topic. Priorities may change as editors test new workflows.</p>

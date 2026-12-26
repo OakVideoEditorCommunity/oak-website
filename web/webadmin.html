@@ -1,0 +1,34 @@
+{{define "webadmin"}}
+{{$tag := "v0.1.1"}}
+{{$releases := "https://github.com/OakVideoEditorCommunity/oak-webadmin/releases"}}
+{{$assets := printf "%s/download/%s" $releases $tag}}
+<section id="webadmin" class="webadmin panel" aria-labelledby="webadmin-name">
+  <div>
+    <small>{{if .EN}}FOR TEAMS{{else}}团队协作{{end}}　/　{{$tag}}</small>
+    <h2 id="webadmin-name">Oak WebAdmin</h2>
+    {{if eq .Path "/"}}
+    <p>{{if .EN}}Manage shared PostgreSQL project libraries from a browser. Grant access to a whole editing team or a single member. Each editor signs in from Oak and chooses a library.{{else}}在浏览器里管理团队的 PostgreSQL 项目库。为剪辑组统一授权，或单独给一名成员开放指定项目库。剪辑师用自己的账号在 Oak 中登录，选择项目库即可开始工作。{{end}}</p>
+    <p>{{if .EN}}Choose from eight interface languages during setup, at sign-in or in the sidebar.{{else}}支持简体中文、英语等八种界面语言，可在首次设置、登录页或侧栏切换。{{end}}</p>
+    {{else}}
+    <p>{{if .EN}}Optional server software for shared project libraries. Choose the Linux server’s architecture. The browser interface is built in. Use PostgreSQL 15 or later, or start with the Compose bundle.{{else}}团队共享项目库的可选服务，个人本地剪辑无需安装。请按 Linux 服务器架构选择单文件程序，已内嵌网页。可连接 PostgreSQL 15 及以上版本，也可通过 Compose 一起部署。{{end}}</p>
+    {{end}}
+    <div class="wa-links">
+      {{if eq .Path "/"}}<a class="btn primary" href="{{.Base}}/download#webadmin">{{template "i" "download"}}{{if .EN}}Get WebAdmin{{else}}下载 WebAdmin{{end}}</a>{{end}}
+      <a href="{{.DocsBase}}{{if .EN}}en/{{end}}webadmin.html">{{if .EN}}Setup and access{{else}}部署与授权指南{{end}} ↗</a>
+      <a href="{{$releases}}/tag/{{$tag}}">{{if .EN}}Release notes{{else}}更新说明{{end}} ↗</a>
+    </div>
+  </div>
+  {{if eq .Path "/"}}
+  {{$image := "webadmin-zh-CN.png"}}{{if .EN}}{{$image = "webadmin-en-US.png"}}{{end}}
+  <a href="/static/{{$image}}" target="_blank" rel="noopener"><img loading="lazy" width="1360" height="900" src="/static/{{$image}}" alt="{{if .EN}}Oak WebAdmin database status and access controls{{else}}Oak WebAdmin 项目库状态与授权入口{{end}}"></a>
+  {{else}}
+  <div class="wa-files">
+    <a href="{{$assets}}/oak-webadmin-linux-amd64">Linux AMD64 {{template "i" "download"}}</a>
+    <a href="{{$assets}}/oak-webadmin-linux-arm64">Linux ARM64 {{template "i" "download"}}</a>
+    <a href="{{$assets}}/compose.yaml">compose.yaml {{template "i" "download"}}</a>
+    <a href="{{$assets}}/compose.tls.yaml">compose.tls.yaml {{template "i" "download"}}</a>
+    <a href="{{$assets}}/SHA256SUMS">SHA256SUMS {{template "i" "download"}}</a>
+  </div>
+  {{end}}
+</section>
+{{end}}

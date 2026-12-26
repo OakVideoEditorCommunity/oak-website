@@ -612,3 +612,24 @@ func TestDesktopUpdateContract(t *testing.T) {
 		}
 	}
 }
+
+func TestWebAdminLinks(t *testing.T) {
+	h := site(t)
+	for _, lang := range []string{"", "/en"} {
+		home := get(h, lang+"/").Body.String()
+		download := get(h, lang+"/download").Body.String()
+		if !strings.Contains(home, `href="`+lang+`/download#webadmin"`) {
+			t.Fatal("missing WebAdmin section link", lang)
+		}
+		for _, page := range []string{home, download} {
+			if strings.Count(page, `id="webadmin"`) != 1 || !strings.Contains(page, "https://docs.oakvideoeditor.org"+lang+"/webadmin.html") {
+				t.Fatal("missing localized WebAdmin guide", lang)
+			}
+		}
+		for _, asset := range []string{"oak-webadmin-linux-amd64", "oak-webadmin-linux-arm64", "compose.yaml", "compose.tls.yaml", "SHA256SUMS"} {
+			if !strings.Contains(download, "https://github.com/OakVideoEditorCommunity/oak-webadmin/releases/download/v0.1.1/"+asset+`"`) {
+				t.Error("missing WebAdmin asset", asset)
+			}
+		}
+	}
+}
