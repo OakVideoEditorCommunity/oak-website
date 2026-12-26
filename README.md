@@ -68,7 +68,7 @@ Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射�
 
 ## 页面与接口
 
-- / 与 /zh/ 为中文，/en/ 为英文。首页的山景和交互工作台是概念演示，实机截图位于 web/static/editor.png。功能和路线图在 web/intro.html 中维护。
+- / 与 /zh/ 为中文，/en/ 为英文。首页实机截图位于 web/static/editor.png，AI 剪辑示例在 web/ai.html 中维护。功能和路线图在 web/intro.html 中维护。
 - /download、/downloads 和 /releases/{tag} 提供安装包和说明。/docs 及子路径跳转至独立文档站。
 - GET /api/v1/health、/api/v1/releases、/api/v1/releases/latest、/api/v1/releases/{id} 和 /api/v1/stats/downloads 提供健康状态、版本与计数。
 - GET /api/v1/releases/{id}/download 支持 asset_id 或 platform 与 arch，优先使用已镜像文件。GET /api/v1/update/latest 优先返回稳定版，没有时回退到预览版。

@@ -14,9 +14,10 @@
 <article>{{template "i" "layers"}}{{if .EN}}<h3>OpenFX effects</h3>Extend your toolset with compatible OpenFX plug-ins. Stack effects on a clip and adjust their parameters in context.{{else}}<h3>OpenFX 效果</h3>通过与 DaVinci Resolve 同样采用的 OpenFX 标准接入兼容插件。在片段上叠加效果，逐项调整参数，观察不同处理顺序对画面的影响。{{end}}</article>
 <article>{{template "i" "network"}}{{if .EN}}<h3>Timeline interchange</h3>Use OpenTimelineIO and Final Cut Pro XML to exchange sequences with Resolve, Premiere Pro and Final Cut Pro. Check plug-ins and transitions after transfer.{{else}}<h3>跨软件交接</h3>通过 OpenTimelineIO 和 Final Cut Pro XML 与 DaVinci Resolve、Premiere Pro、Final Cut Pro 交换时间线。交接后请复核第三方效果和转场。{{end}}</article>
 <article>{{template "i" "database"}}{{if .EN}}<h3>Project history</h3>Oak writes changes to a local SQLite database by default. Snapshots and a change journal preserve project state. PostgreSQL is also supported.{{else}}<h3>工程自动保存</h3>剪辑操作默认实时写入本地 SQLite 数据库，通过快照和变更日志记录工程状态。也可使用 PostgreSQL，或导出 .ove 文件用于交换。{{end}}</article>
-</div><details class="demo-disclosure"><summary>{{if .EN}}Try the interactive concept{{else}}体验网页剪辑示意{{end}}</summary>{{template "demo" .}}</details></section>
+</div></section>
+{{template "ai" .}}
 {{template "webadmin" .}}
-<section class="block" id="roadmap"><small>03 / ROADMAP</small><h2>{{if .EN}}Development roadmap{{else}}开发路线图{{end}}</h2>
+<section class="block" id="roadmap"><small>04 / ROADMAP</small><h2>{{if .EN}}Development roadmap{{else}}开发路线图{{end}}</h2>
 {{if .EN}}
 <p>Follow the work by topic. Priorities may change as editors test new workflows.</p>
 <details open><summary>Available to try · Editing and delivery</summary>Cut between camera angles, transcribe speech locally with Whisper, edit several caption tracks and queue multiple exports in the desktop beta.</details>
@@ -30,7 +31,7 @@
 <details><summary>后续方向 · 动画与跟踪</summary>完善关键帧曲线的精细调节，探索点跟踪与画面稳定功能。</details>
 <details><summary>后续方向 · 兼容性与支持</summary>验证工程格式变动对旧项目的影响，补充操作手册和已知问题说明。</details>
 {{end}}</section>
-<section class="block" id="community"><small>04 / COMMUNITY</small><h2>{{if .EN}}Help shape Oak{{else}}一起打磨 Oak{{end}}</h2><p>{{if .EN}}Report a reproducible issue, improve the docs or contribute code. Oak is released under the GNU GPL v3.{{else}}从提交可复现的问题、改进文档到贡献代码，每种参与都能帮助 Oak 成长。编辑器采用 GNU GPL v3 许可证。{{end}}</p>
+<section class="block" id="community"><small>05 / COMMUNITY</small><h2>{{if .EN}}Help shape Oak{{else}}一起打磨 Oak{{end}}</h2><p>{{if .EN}}Report a reproducible issue, improve the docs or contribute code. Oak is released under the GNU GPL v3.{{else}}从提交可复现的问题、改进文档到贡献代码，每种参与都能帮助 Oak 成长。编辑器采用 GNU GPL v3 许可证。{{end}}</p>
 <div class="actions"><a class="btn primary" href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}反馈问题{{end}}</a><a class="btn" href="{{.Repo}}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">{{if .EN}}Contributing{{else}}贡献指南{{end}} ↗</a></div>
 <div class="channels">
 <a class="channel" href="mailto:dev@lists.oakvideoeditor.org"><div class="channel-top">{{template "i" "mail"}}{{template "i" "arrow-up-right"}}</div><strong>{{if .EN}}Mailing List{{else}}开发邮件列表{{end}}</strong><span>dev@lists.oakvideoeditor.org</span></a>

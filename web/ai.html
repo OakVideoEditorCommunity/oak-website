@@ -1,7 +1,7 @@
 {{define "ai"}}
 <section id="ai" class="ai-showcase" aria-labelledby="ai-title">
   <div class="ai-intro">
-    <small>OAK AI　/　{{if .EN}}INTERVIEW EDIT{{else}}采访剪辑{{end}}</small>
+    <small>03 / {{if .EN}}AI EDITING{{else}}AI 剪辑{{end}}</small>
     <h2 id="ai-title">{{if .EN}}Turn three interviews into a 30-second opener{{else}}三段采访，<br>剪出 30 秒开场{{end}}</h2>
     <p>{{if .EN}}Search local Whisper transcripts for a memorable line. With your permission, Oak AI can compare frames, trim pauses and place clips on the current timeline. Review each cut, stop the task or undo an edit.{{else}}从本地 Whisper 转写中找出值得保留的原话。授权后，Oak AI 可以对比画面、修剪停顿，把片段排到当前时间线上。你可以逐个检查切点，随时停止或撤销。{{end}}</p>
     <a href="{{.DocsBase}}{{if .EN}}en/{{end}}ai-edit.html">{{if .EN}}Follow the interview tutorial{{else}}跟着教程剪一次采访{{end}} →</a>

@@ -194,8 +194,8 @@ func TestIcons(t *testing.T) {
 		symbols[m[1]] = true
 	}
 	refRe := regexp.MustCompile(`template "i" "([^"]+)"`)
-	required := map[string]bool{"play": true, "pause": true}
-	for _, name := range []string{"web/index.html", "web/intro.html", "web/demo.html"} {
+	required := map[string]bool{}
+	for _, name := range []string{"web/index.html", "web/intro.html", "web/ai.html", "web/webadmin.html"} {
 		raw, err := files.ReadFile(name)
 		if err != nil {
 			t.Fatal(err)
@@ -645,6 +645,26 @@ func TestAIEditingGuide(t *testing.T) {
 			if !strings.Contains(home, "https://docs.oakvideoeditor.org"+lang+"/"+chapter+".html") {
 				t.Errorf("missing %s link on %s/", chapter, lang)
 			}
+		}
+	}
+}
+
+func TestHomeLayout(t *testing.T) {
+	h := site(t)
+	for _, path := range []string{"/", "/zh/", "/en/"} {
+		home := get(h, path).Body.String()
+		for _, fragment := range []string{`class="demo-disclosure"`, `id="editor"`, `href="/static/editor.png"`, `href="/static/webadmin-`} {
+			if strings.Contains(home, fragment) {
+				t.Errorf("%s contains unwanted %s", path, fragment)
+			}
+		}
+		last := -1
+		for _, id := range []string{"screenshot", "about", "features", "ai", "webadmin", "roadmap", "community"} {
+			pos := strings.Index(home, `id="`+id+`"`)
+			if pos <= last {
+				t.Fatalf("%s missing or misplaced %s", path, id)
+			}
+			last = pos
 		}
 	}
 }

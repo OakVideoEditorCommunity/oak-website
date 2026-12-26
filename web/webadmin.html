@@ -20,7 +20,7 @@
   </div>
   {{if eq .Path "/"}}
   {{$image := "webadmin-zh-CN.png"}}{{if .EN}}{{$image = "webadmin-en-US.png"}}{{end}}
-  <a href="/static/{{$image}}" target="_blank" rel="noopener"><img loading="lazy" width="1360" height="900" src="/static/{{$image}}" alt="{{if .EN}}Oak WebAdmin database status and access controls{{else}}Oak WebAdmin 项目库状态与授权入口{{end}}"></a>
+  <img loading="lazy" width="1360" height="900" src="/static/{{$image}}" alt="{{if .EN}}Oak WebAdmin database status and access controls{{else}}Oak WebAdmin 项目库状态与授权入口{{end}}">
   {{else}}
   <div class="wa-files">
     <a href="{{$assets}}/oak-webadmin-linux-amd64">Linux AMD64 {{template "i" "download"}}</a>
