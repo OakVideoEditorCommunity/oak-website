@@ -22,10 +22,10 @@ jobs:
           <!doctype html>
           <meta charset="utf-8">
           <title>Oak 使用手册 · Oak User Guide</title>
-          <a href="https://oakvideoeditorcommunity.github.io/oak-docs/">Oak 使用手册 · Oak User Guide</a>
+          <a href="https://docs.oakvideoeditor.org/">Oak 使用手册 · Oak User Guide</a>
           <script>
             const path = location.pathname.replace(/^\/oak-website\/?/, '');
-            location.replace('https://oakvideoeditorcommunity.github.io/oak-docs/' + path + location.search + location.hash);
+            location.replace('https://docs.oakvideoeditor.org/' + path + location.search + location.hash);
           </script>
           HTML
           cp redirect/index.html redirect/404.html
