@@ -6,6 +6,8 @@
   --line: #ffffff21;
   --muted: #a8b7b4;
   color-scheme: dark;
+  --header-height: 84px;
+  scroll-padding-top: var(--header-height);
   scroll-behavior: smooth;
 }
 body {
@@ -20,14 +22,16 @@ body {
 }
 body:before {
   content: "";
-  position: absolute;
+  position: fixed;
+  pointer-events: none;
   z-index: -1;
   inset: 0 0 auto;
-  height: clamp(680px, 57vw, 960px);
+  height: 100vh;
+  height: 100lvh;
   background:
     linear-gradient(#040c10cf, transparent 55%, #080d0f),
     radial-gradient(ellipse at 50% 33%, #0512158c, transparent 69%),
-    url(mist.webp) center top/100% 100% no-repeat;
+    url(mist.webp) center top/cover no-repeat;
   filter: saturate(0.74);
 }
 a,
@@ -91,6 +95,17 @@ footer {
   margin: auto;
   height: 84px;
   justify-content: space-between;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  width: 100%;
+  height: var(--header-height);
+  padding-inline: max(5.5%, (100% - 1320px) / 2);
+  background: #080d0fbe;
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid #ffffff12;
 }
 .brand {
   font-size: 29px;
@@ -859,9 +874,11 @@ form button {
   }
 }
 @media (max-width: 780px) {
+  :root {
+    --header-height: 68px;
+  }
   header {
-    height: 68px;
-    width: 92%;
+    padding-inline: 4%;
   }
   .brand {
     font-size: 24px;
@@ -896,13 +913,6 @@ form button {
   }
   nav.open {
     display: grid;
-  }
-  body:before {
-    height: 595px;
-    background-size:
-      100% 100%,
-      100% 100%,
-      140% 100%;
   }
   .hero {
     padding-top: 55px;

@@ -76,7 +76,7 @@ Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射�
 - GET /api/v1/docs、/api/v1/docs/versions 和 /api/v1/docs/{version}/{lang}/{slug} 读取本地文档，版本可省略。
 - 管理接口使用 HttpOnly 会话 Cookie，POST 还需 X-Oak-Request 请求头，值为 admin。POST /api/admin/releases/sync 接受空对象或包含 tag 的 JSON，GET /api/admin/releases/sync/status 查看结果。
 
-启动时优先加载数据库或本地 catalog.json，否则使用内置 releases.json。只有管理员手动发起同步时才请求 GitHub 最近 100 条发布记录。同步会更新整个公开列表，跳过草稿和调试包。可选 tag 仅限制 R2 镜像范围。后台显示处理阶段、当前文件、尝试次数、读取字节数和失败文件。已镜像的安装包会跳过。服务重启会清空当前任务进度。
+启动时优先加载数据库或本地 catalog.json，否则使用内置 releases.json。管理员手动发起同步后，网站并行读取 oak-editor 和 oak（APP__GITHUB__REPO 指定旧仓库），每页 100 条。两个仓库有相同标签的可下载版本时，整条采用 oak-editor 的发布说明和安装包。任一仓库请求失败时保留原列表。同步会更新整个公开列表，跳过草稿和调试包。可选 tag 仅限制 R2 镜像范围。后台显示处理阶段、当前文件、尝试次数、读取字节数和失败文件。已镜像的安装包会跳过。服务重启会清空当前任务进度。
 
 ## 验证
 

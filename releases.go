@@ -153,25 +153,41 @@ func classify(name string) (string, string) {
 	return "", ""
 }
 
-func parseCatalog(data []byte) (*Catalog, error) {
-	var raw []struct {
-		Tag               string `json:"tag_name"`
-		Body              string
-		Draft, Prerelease bool
-		Published         time.Time `json:"published_at"`
-		Assets            []struct {
-			Name  string
-			Size  int64
-			URL   string `json:"browser_download_url"`
-			Count int64  `json:"download_count"`
+// Keep only the public fields needed by the download catalog and local cache.
+type githubRelease struct {
+	Tag        string    `json:"tag_name"`
+	Body       string    `json:"body"`
+	Draft      bool      `json:"draft,omitempty"`
+	Prerelease bool      `json:"prerelease"`
+	Published  time.Time `json:"published_at"`
+	Assets     []struct {
+		Name  string `json:"name"`
+		Size  int64  `json:"size"`
+		URL   string `json:"browser_download_url"`
+		Count int64  `json:"download_count"`
+	} `json:"assets"`
+}
+
+// Asset URLs survive database reloads, including when downloads use an R2 mirror.
+func (r Release) Repository() string {
+	editor := editorRepoURL()
+	for _, a := range r.Assets {
+		if strings.HasPrefix(a.URL, editor+"/releases/download/") {
+			return editor
 		}
 	}
+	return releaseRepoURL()
+}
+
+func parseCatalog(data []byte) (*Catalog, error) {
+	var raw []githubRelease
 	if err := json.Unmarshal(data, &raw); err != nil {
 		return nil, err
 	}
 	c := new(Catalog)
+	seen := make(map[string]bool)
 	for _, src := range raw {
-		if src.Draft || src.Tag == "" {
+		if src.Draft || src.Tag == "" || seen[src.Tag] {
 			continue
 		}
 		rel := Release{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte(src.Tag)).String(), Version: strings.TrimPrefix(src.Tag, "v"), Tag: src.Tag, Date: src.Published, Notes: src.Body, Pre: src.Prerelease || strings.Contains(src.Tag, "-")}
@@ -185,6 +201,8 @@ func parseCatalog(data []byte) (*Catalog, error) {
 		if len(rel.Assets) == 0 {
 			continue
 		}
+		// oak-editor is fetched first in priority order, regardless of response timing.
+		seen[src.Tag] = true
 		sortAssets(rel.Assets)
 		c.Releases = append(c.Releases, rel)
 	}
@@ -373,28 +391,75 @@ func hasReleaseTag(rels []Release, tag string) bool {
 	return false
 }
 
+func fetchReleases(repo string) ([]githubRelease, error) {
+	endpoint := githubAPIBase + "/repos/" + url.PathEscape(env("GITHUB__OWNER", "OakVideoEditorCommunity")) + "/" + url.PathEscape(repo) + "/releases?per_page=100"
+	client := http.Client{Timeout: 20 * time.Second}
+	var all []githubRelease
+	for page := 1; ; page++ {
+		req, err := http.NewRequest("GET", fmt.Sprintf("%s&page=%d", endpoint, page), nil)
+		if err != nil {
+			return nil, err
+		}
+		if tok := env("GITHUB__TOKEN", ""); tok != "" {
+			req.Header.Set("Authorization", "Bearer "+tok)
+		}
+		res, err := client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		if res.StatusCode != http.StatusOK {
+			res.Body.Close()
+			return nil, fmt.Errorf("GitHub: %s", res.Status)
+		}
+		data, err := io.ReadAll(io.LimitReader(io.TeeReader(res.Body, progressWriter{}), (16<<20)+1))
+		res.Body.Close()
+		if err != nil {
+			return nil, err
+		}
+		if len(data) > 16<<20 {
+			return nil, fmt.Errorf("release response exceeds 16 MiB")
+		}
+		var batch []githubRelease
+		if err = json.Unmarshal(data, &batch); err != nil {
+			return nil, err
+		}
+		if batch == nil {
+			return nil, fmt.Errorf("invalid release list")
+		}
+		for _, r := range batch {
+			if !r.Draft {
+				all = append(all, r)
+			}
+		}
+		if !strings.Contains(res.Header.Get("Link"), `rel="next"`) {
+			return all, nil
+		}
+	}
+}
+
 func refresh(tag string, mirror bool) (string, error) {
 	tag = strings.TrimSpace(tag)
-	endpoint := githubAPIBase + "/repos/" + url.PathEscape(env("GITHUB__OWNER", "OakVideoEditorCommunity")) + "/" + url.PathEscape(env("GITHUB__REPO", "oak")) + "/releases?per_page=100"
-	req, err := http.NewRequest("GET", endpoint, nil)
-	if err != nil {
-		return "", err
+	repos := []string{"oak-editor"}
+	if legacy := env("GITHUB__REPO", "oak"); legacy != "oak-editor" {
+		repos = append(repos, legacy)
 	}
-	if tok := env("GITHUB__TOKEN", ""); tok != "" {
-		req.Header.Set("Authorization", "Bearer "+tok)
+	results := make([][]githubRelease, len(repos))
+	errs := make([]error, len(repos))
+	var wg sync.WaitGroup
+	for i, repo := range repos {
+		wg.Go(func() { results[i], errs[i] = fetchReleases(repo) })
 	}
-	client := http.Client{Timeout: 20 * time.Second}
-	res, err := client.Do(req)
-	if err != nil {
-		return "", err
+	wg.Wait()
+	// Never mark packages as withdrawn because one source was unavailable.
+	progress(func(p *syncProgress) { p.Stage = "validate"; p.Bytes = 0 })
+	var combined []githubRelease
+	for i, err := range errs {
+		if err != nil {
+			return "", fmt.Errorf("%s: %w", repos[i], err)
+		}
+		combined = append(combined, results[i]...)
 	}
-	defer res.Body.Close()
-	if res.StatusCode != 200 {
-		return "", fmt.Errorf("GitHub: %s", res.Status)
-	}
-	progress(func(p *syncProgress) { p.Size = res.ContentLength })
-	data, err := io.ReadAll(io.LimitReader(io.TeeReader(res.Body, progressWriter{}), 16<<20))
-	progress(func(p *syncProgress) { p.Stage = "validate"; p.Bytes = 0; p.Size = 0 })
+	data, err := json.Marshal(combined)
 	if err != nil {
 		return "", err
 	}

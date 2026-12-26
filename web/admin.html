@@ -16,7 +16,7 @@
   </div>
   <section id="sync" class="panel" hidden>
     <h2>{{if .EN}}Sync from GitHub{{else}}从 GitHub 同步版本{{end}}</h2>
-    <p>{{if .EN}}Refresh the release list. With R2 enabled, use a tag to limit which packages are mirrored.{{else}}更新公开版本列表。启用 R2 时，可填写标签，只镜像该版本的安装包。{{end}}</p>
+    <p>{{if .EN}}Fetch releases from oak-editor and oak together. With R2 enabled, use a tag to limit which packages are mirrored.{{else}}同时从 oak-editor 和 oak 更新公开版本列表。启用 R2 时，可填写标签，只镜像该版本的安装包。{{end}}</p>
     <form id="start-sync" method="post" class="admin-line">
       <input name="tag" maxlength="150" aria-label="Git tag" placeholder="{{if .EN}}Tag (optional){{else}}版本标签（选填）{{end}}">
       <button class="btn primary">{{template "i" "refresh-cw"}}{{if .EN}}Sync now{{else}}开始同步{{end}}</button>

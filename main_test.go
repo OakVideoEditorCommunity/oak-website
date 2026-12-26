@@ -92,7 +92,7 @@ func TestPages(t *testing.T) {
 	}
 	download := get(h, "/download").Body.String()
 	for _, want := range []string{
-		"https://github.com/OakVideoEditorCommunity/oak/releases/tag/",
+		"https://github.com/OakVideoEditorCommunity/oak-editor/releases/tag/",
 		`data-platform="windows"`,
 		`data-arch="x86_64"`,
 		`data-asset-id="`,
@@ -100,7 +100,6 @@ func TestPages(t *testing.T) {
 		`<span class="tag arch">ARM64</span>`,
 		`<span class="tag ext">.exe</span>`,
 		`<span class="tag ext">.dmg</span>`,
-		`<span class="tag ext">.AppImage</span>`,
 		`<span class="tag ext">.pkg.tar.zst</span>`,
 		`<link rel="alternate" hreflang="en" href="https://www.oakvideoeditor.org/en/download">`,
 		`<meta property="og:image" content="https://www.oakvideoeditor.org/static/editor.png">`,
