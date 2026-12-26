@@ -17,3 +17,10 @@ CREATE TABLE IF NOT EXISTS bug_reports (
  id uuid PRIMARY KEY,title text NOT NULL,app_version text NOT NULL,content text NOT NULL,email text,
  screenshot_key text,screenshot_filename text,log_key text,log_filename text,created_at timestamptz DEFAULT now()
 );
+
+CREATE TABLE IF NOT EXISTS site_admins (
+ username text PRIMARY KEY,
+ password_hash text NOT NULL,
+ disabled boolean NOT NULL DEFAULT false,
+ revision bigint NOT NULL DEFAULT 1
+);

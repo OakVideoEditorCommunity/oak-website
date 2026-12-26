@@ -1,0 +1,48 @@
+{{define "admin"}}
+<section class="page console">
+<form method="post" id="signin" class="panel">
+  <small>OAK VIDEO EDITOR</small>
+  <h1>Oak Admin</h1>
+  <label>{{if .EN}}Username{{else}}管理员账号{{end}}<input name="username" required autocomplete="username" autocapitalize="off"></label>
+  <label>{{if .EN}}Password{{else}}密码{{end}}<input name="password" required type="password" autocomplete="current-password"></label>
+  <button class="btn primary">{{if .EN}}Sign in{{else}}登录{{end}}</button>
+</form>
+<div id="dashboard" hidden>
+  <div class="admin-line"><h1>Oak Admin</h1><span id="actor"></span><button class="btn small" id="logout">{{if .EN}}Sign out{{else}}退出登录{{end}}</button></div>
+  <div id="sections">
+    <button data-page="sync">{{template "git"}} {{if .EN}}Releases{{else}}版本同步{{end}}</button>
+    <button data-page="feedback">{{template "i" "mail"}} {{if .EN}}Reports{{else}}用户反馈{{end}}</button>
+    <button data-page="accounts">{{template "i" "users"}} {{if .EN}}Administrators{{else}}管理员{{end}}</button>
+  </div>
+  <section id="sync" class="panel" hidden>
+    <h2>{{if .EN}}Sync from GitHub{{else}}从 GitHub 同步版本{{end}}</h2>
+    <p>{{if .EN}}Refresh the release list. With R2 enabled, use a tag to limit which packages are mirrored.{{else}}更新公开版本列表。启用 R2 时，可填写标签，只镜像该版本的安装包。{{end}}</p>
+    <form id="start-sync" method="post" class="admin-line">
+      <input name="tag" maxlength="150" aria-label="Git tag" placeholder="{{if .EN}}Tag (optional){{else}}版本标签（选填）{{end}}">
+      <button class="btn primary">{{template "i" "refresh-cw"}}{{if .EN}}Sync now{{else}}开始同步{{end}}</button>
+    </form>
+    <div class="admin-line"><strong id="stage" role="status"></strong><span id="percent"></span></div>
+    <progress max="1" value="0" aria-label="{{if .EN}}Release sync{{else}}同步进度{{end}}"></progress>
+    <div id="sync-detail"></div>
+  </section>
+  <section id="feedback" class="panel" hidden>
+    <div class="admin-line"><h2>{{if .EN}}Reports{{else}}用户反馈{{end}}</h2><button class="btn small" id="reload">{{if .EN}}Refresh{{else}}刷新{{end}}</button></div>
+    <div class="results"></div>
+  </section>
+  <section id="accounts" class="panel" hidden>
+    <h2>{{if .EN}}Administrators{{else}}管理员账号{{end}}</h2>
+    <div id="people"></div>
+    <form id="account-edit" method="post">
+      <h3 id="edit-title"></h3>
+      <label>{{if .EN}}Username (3–40 letters, numbers, dots, underscores or hyphens){{else}}账号（3–40 位英文字母、数字、点、下划线或短横线）{{end}}<input name="username" autocomplete="off" required pattern="[A-Za-z0-9][A-Za-z0-9._\-]{2,39}"></label>
+      <label hidden>{{if .EN}}Current password{{else}}当前密码{{end}}<input type="password" name="currentPassword" autocomplete="current-password"></label>
+      <label>{{if .EN}}New password (12–72 bytes){{else}}新密码（12–72 字节）{{end}}<input type="password" name="password" required autocomplete="new-password"></label>
+      <button class="btn primary">{{if .EN}}Save{{else}}保存{{end}}</button>
+      <button type="button" id="cancel" class="btn" hidden>{{if .EN}}Cancel{{else}}取消{{end}}</button>
+    </form>
+  </section>
+</div>
+<div id="notice" role="alert"></div>
+</section>
+<script src="/static/admin.js" defer></script>
+{{end}}

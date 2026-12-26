@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"mime"
 	"net/http"
@@ -194,9 +195,17 @@ func stats(w http.ResponseWriter, c *Catalog) {
 	respond(w, object{"total": total, "per_asset": items})
 }
 
-func mirrorAssets(tag string, data []byte) (string, error) {
+func mirrorAssets(tag string, data []byte, transfer func(string, Asset) error) (string, error) {
 	var failures []error
 	mirrored, skipped := 0, 0
+	progress(func(p *syncProgress) {
+		p.Stage = "mirror"
+		for _, rel := range catalog.Load().Releases {
+			if tag == "" || rel.Tag == tag {
+				p.Total += len(rel.Assets)
+			}
+		}
+	})
 	for _, r := range catalog.Load().Releases {
 		if tag != "" && tag != r.Tag {
 			continue
@@ -204,21 +213,26 @@ func mirrorAssets(tag string, data []byte) (string, error) {
 		for _, a := range r.Assets {
 			if a.Key != "" {
 				skipped++
+				progress(func(p *syncProgress) { p.Skipped++; p.Completed++ })
 				continue
 			}
 			var err error
-			for range 3 {
-				if err = mirrorOne(r.ID, a); err == nil {
+			for attempt := 1; attempt <= 3; attempt++ {
+				progress(func(p *syncProgress) { p.File = a.Filename; p.Size = a.Size; p.Bytes = 0; p.Attempt = attempt })
+				if err = transfer(r.ID, a); err == nil {
 					break
 				}
 			}
 			if err != nil {
 				failures = append(failures, fmt.Errorf("%s failed", a.Filename))
+				progress(func(p *syncProgress) { p.Failed = append(p.Failed, a.Filename) })
 			} else {
 				mirrored++
 			}
+			progress(func(p *syncProgress) { p.Completed++; p.File = ""; p.Bytes = 0; p.Size = 0 })
 		}
 	}
+	progress(func(p *syncProgress) { p.Stage = "finalize" })
 	if err := publish(data); err != nil {
 		failures = append(failures, err)
 	}
@@ -244,7 +258,7 @@ func mirrorOne(id string, a Asset) error {
 		return errors.New(res.Status)
 	}
 	key := "releases/" + id + "/" + a.Filename
-	info, err := store.PutObject(ctx, bucket, key, res.Body, a.Size, minio.PutObjectOptions{ContentType: "application/octet-stream"})
+	info, err := store.PutObject(ctx, bucket, key, io.TeeReader(res.Body, progressWriter{}), a.Size, minio.PutObjectOptions{ContentType: "application/octet-stream"})
 	if err != nil {
 		return err
 	}

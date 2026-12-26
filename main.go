@@ -65,6 +65,7 @@ func publicURL() string {
 }
 
 func routes() http.Handler {
+	docsBase := strings.TrimRight(env("DOCS__PUBLIC_URL", "https://oakvideoeditorcommunity.github.io/oak-website"), "/") + "/"
 	m := http.NewServeMux()
 	assets, _ := fs.Sub(files, "web/static")
 	m.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
@@ -72,11 +73,8 @@ func routes() http.Handler {
 	for _, path := range []string{"releases", "releases/{id}", "releases/{id}/download", "stats/downloads", "update/latest"} {
 		m.HandleFunc("GET /api/v1/"+path, releaseAPI)
 	}
-	m.HandleFunc("POST /api/admin/releases/sync", admin(syncNow))
-	m.HandleFunc("GET /api/admin/releases/sync/status", admin(syncStatus))
+	registerAdmin(m)
 	m.HandleFunc("POST /api/v1/bug-reports", submit)
-	m.HandleFunc("GET /api/admin/bug-reports", admin(reports))
-	m.HandleFunc("GET /api/v1/bug-reports/{id}/files/{kind}", attachment)
 	for _, path := range []string{"docs", "docs/versions", "docs/{lang}/{slug}", "docs/{version}/{lang}/{slug}"} {
 		m.HandleFunc("GET /api/v1/"+path, docs)
 	}
@@ -86,7 +84,11 @@ func routes() http.Handler {
 			m.HandleFunc("GET "+base+path, func(w http.ResponseWriter, r *http.Request) {
 				path := strings.TrimPrefix(r.URL.Path, base)
 				if strings.HasPrefix(path, "/docs") {
-					http.Redirect(w, r, "https://docs.oakvideoeditor.org/"+strings.TrimLeft(path[5:], "/"), 301)
+					suffix := strings.TrimLeft(path[5:], "/")
+					if suffix == "" && base == "/en" {
+						suffix = "en/"
+					}
+					http.Redirect(w, r, docsBase+suffix, http.StatusMovedPermanently)
 					return
 				}
 				if path == "/features" {
@@ -137,20 +139,23 @@ func routes() http.Handler {
 			})
 		}
 	}
-	return m
+	return http.NewCrossOriginProtection().Handler(m)
 }
 
 func main() {
 	setupStorage()
+	if len(os.Args) > 1 {
+		if len(os.Args) != 3 || os.Args[1] != "init-admin" {
+			log.Fatal("usage: oak init-admin USERNAME < password-file")
+		}
+		if err := initAdmin(os.Args[2], os.Stdin); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if err := bootstrapCatalog(); err != nil {
 		log.Fatal(err)
 	}
-	go func() {
-		for {
-			startSync("", false)
-			time.Sleep(30 * time.Minute)
-		}
-	}()
 	addr := env("SERVER__HOST", "127.0.0.1") + ":" + env("SERVER__PORT", "18372")
 	log.Print("Oak http://" + addr)
 	server := http.Server{Addr: addr, Handler: routes(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 90 * time.Second}

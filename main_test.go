@@ -2,10 +2,12 @@ package main
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,7 +22,7 @@ import (
 func site(t *testing.T) http.Handler {
 	t.Helper()
 	t.Setenv("APP__DATA_DIR", t.TempDir())
-	t.Setenv("APP__ADMIN__TOKEN", "test-only")
+	t.Setenv("APP__DOCS__PUBLIC_URL", "")
 	t.Setenv("APP__SMTP__HOST", "")
 	t.Setenv("APP__SERVER__PUBLIC_URL", "")
 	data, err := files.ReadFile("releases.json")
@@ -47,7 +49,7 @@ func TestPages(t *testing.T) {
 			t.Errorf("%s: %d missing %q", path, w.Code, want)
 		}
 	}
-	if w := get(h, "/zh/docs/zh/setup"); w.Header().Get("Location") != "https://docs.oakvideoeditor.org/zh/setup" {
+	if w := get(h, "/zh/docs/zh/setup"); w.Header().Get("Location") != "https://oakvideoeditorcommunity.github.io/oak-website/zh/setup" {
 		t.Fatal(w.Header())
 	}
 	for _, base := range []string{"/en", "/zh"} {
@@ -118,7 +120,7 @@ func TestPages(t *testing.T) {
 		}
 	}
 	adminHTML := get(h, "/admin").Body.String()
-	if strings.Contains(adminHTML, `name="token"`) || !strings.Contains(adminHTML, `id="admin-token"`) || !strings.Contains(adminHTML, `method="post"`) || !strings.Contains(adminHTML, `<meta name="robots" content="noindex">`) {
+	if strings.Contains(adminHTML, `name="token"`) || strings.Contains(adminHTML, `id="admin-token"`) || !strings.Contains(adminHTML, `id="signin"`) || !strings.Contains(adminHTML, `method="post"`) || !strings.Contains(adminHTML, `<meta name="robots" content="noindex">`) {
 		t.Error("unsafe admin form or missing noindex")
 	}
 	if strings.Contains(adminHTML, `hreflang=`) || strings.Contains(adminHTML, `og:image`) {
@@ -305,11 +307,15 @@ func checkReports(t *testing.T, h http.Handler) {
 		if w.Code != 201 || json.Unmarshal(w.Body.Bytes(), &res) != nil {
 			t.Fatal(w.Code, w.Body)
 		}
-		if get(h, "/api/v1/bug-reports/"+res.ID+"/files/log").Body.String() != "sample log" {
+		path := "/api/v1/bug-reports/" + res.ID + "/files/log"
+		if get(h, path).Code != 401 {
+			t.Fatal("unauthenticated attachment")
+		}
+		if adminRequestTest(h, adminCookie(t, h), path, "").Body.String() != "sample log" {
 			t.Fatal("log mismatch")
 		}
 		req = httptest.NewRequest("GET", "/api/admin/bug-reports", nil)
-		req.Header.Set("Authorization", "Bearer test-only")
+		req.AddCookie(adminCookie(t, h))
 		w = httptest.NewRecorder()
 		h.ServeHTTP(w, req)
 		if !strings.Contains(w.Body.String(), res.ID) {
@@ -376,7 +382,7 @@ func TestReportValidationAndSorting(t *testing.T) {
 	}
 
 	req := httptest.NewRequest("GET", "/api/admin/bug-reports", nil)
-	req.Header.Set("Authorization", "Bearer test-only")
+	req.AddCookie(adminCookie(t, h))
 	w := httptest.NewRecorder()
 	h.ServeHTTP(w, req)
 	var list struct {
@@ -398,6 +404,29 @@ func TestPostgres(t *testing.T) {
 	dsn := os.Getenv("OAK_TEST_DATABASE")
 	if dsn == "" {
 		t.Skip("requires disposable database")
+	}
+	// Keep repeat runs independent, including the initial administrator.
+	setup, err := sql.Open("postgres", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer setup.Close()
+	schema := "oak_test_" + strings.ReplaceAll(uuid.NewString(), "-", "")
+	if _, err = setup.Exec("CREATE SCHEMA " + schema); err != nil {
+		t.Fatal(err)
+	}
+	defer setup.Exec("DROP SCHEMA " + schema + " CASCADE")
+	if strings.HasPrefix(dsn, "postgres://") || strings.HasPrefix(dsn, "postgresql://") {
+		u, err := url.Parse(dsn)
+		if err != nil {
+			t.Fatal(err)
+		}
+		q := u.Query()
+		q.Set("search_path", schema)
+		u.RawQuery = q.Encode()
+		dsn = u.String()
+	} else {
+		dsn += " search_path=" + schema
 	}
 	t.Setenv("APP__DATABASE__URL", dsn)
 	t.Setenv("APP__R2__ENDPOINT_URL", "")
@@ -543,13 +572,14 @@ func TestPostgres(t *testing.T) {
 		t.Fatal(err)
 	}
 	req := httptest.NewRequest("GET", "/api/admin/bug-reports", nil)
-	req.Header.Set("Authorization", "Bearer test-only")
+	req.AddCookie(adminCookie(t, h))
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, req)
 	if rec.Code != 200 || strings.Contains(rec.Body.String(), "<nil>") || !strings.Contains(rec.Body.String(), `"log_filename":"log"`) {
 		t.Errorf("null filename handling failed: %d %s", rec.Code, rec.Body.String())
 	}
 	checkReports(t, h)
+	checkAccounts(t, h)
 }
 
 func TestDocs(t *testing.T) {

@@ -2,13 +2,14 @@ package main
 
 import (
 	"context"
-	"crypto/subtle"
+
 	"crypto/tls"
 	"database/sql"
 	"encoding/json"
 	"fmt"
 	"io"
 	"log"
+	"mime"
 	"net"
 	"net/http"
 	"net/smtp"
@@ -22,18 +23,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/minio/minio-go/v7"
 )
-
-func admin(next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		token := env("ADMIN__TOKEN", "")
-		w.Header().Set("Cache-Control", "no-store")
-		if token == "" || token == "change-me-in-production" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+token)) != 1 {
-			http.Error(w, "unauthorized", 401)
-			return
-		}
-		next(w, r)
-	}
-}
 
 func directory() string { return env("DATA_DIR", "data") }
 
@@ -211,11 +200,6 @@ func reports(w http.ResponseWriter, r *http.Request) {
 					name = k
 				}
 				link := fmt.Sprintf("/api/v1/bug-reports/%s/files/%s", item["id"], k)
-				if store != nil {
-					if u, err := signed(key, name); err == nil {
-						link = u
-					}
-				}
 				item[k+"_url"] = link
 				item[k+"_filename"] = name
 			}
@@ -239,9 +223,15 @@ func attachment(w http.ResponseWriter, r *http.Request) {
 			if filename == "" {
 				filename = kind
 			}
-			if u, err := signed(key.String, filename); err == nil {
-				http.Redirect(w, r, u, 302)
-				return
+			obj, err := store.GetObject(r.Context(), bucket, key.String, minio.GetObjectOptions{})
+			if err == nil {
+				defer obj.Close()
+				if _, err = obj.Stat(); err == nil {
+					w.Header().Set("Content-Type", "application/octet-stream")
+					w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": filename}))
+					io.Copy(w, obj)
+					return
+				}
 			}
 		}
 		http.NotFound(w, r)

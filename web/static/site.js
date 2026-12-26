@@ -223,67 +223,27 @@ if ($("#editor")) {
   draw();
 }
 
-const form = $("form");
-if (form)
-  form.onsubmit = async (event) => {
+const reportForm = $("#report");
+if (reportForm)
+  reportForm.onsubmit = async (event) => {
     event.preventDefault();
-    const output = $("form output, .results");
-    const submitter = event.submitter;
-    const action = submitter?.value;
-    const data = new FormData(form);
-    const report = form.id === "report";
-    let url = report ? "/api/v1/bug-reports" : "/api/admin/bug-reports";
-    if (action)
-      url = "/api/admin/releases/sync" + (action === "status" ? "/status" : "");
+    const output = $("#report output");
     output.textContent = "…";
-    if (submitter) submitter.disabled = true;
+    const submit = $("#report button");
+    submit.disabled = true;
     try {
-      const res = await fetch(
-        url,
-        report
-          ? { method: "POST", body: data }
-          : {
-              method: action === "sync" ? "POST" : "GET",
-              headers: {
-                Authorization: "Bearer " + ($("#admin-token")?.value || ""),
-              },
-            },
-      );
-      if (!res.ok) throw new Error(await res.text());
-      const result = await res.json();
-      if (report) {
-        form.reset();
-        output.textContent =
-          (en ? "Report received · " : "反馈已收到 · ") + result.id;
-      } else if (result.reports) {
-        output.replaceChildren();
-        if (!result.reports.length) output.textContent = "No reports";
-        for (const report of result.reports) {
-          const item = document.createElement("details");
-          const summary = document.createElement("summary");
-          summary.textContent = report.title + " · " + report.app_version;
-          item.append(
-            summary,
-            [report.created_at, report.email, report.content]
-              .filter(Boolean)
-              .join("\n"),
-          );
-          for (const kind of ["screenshot", "log"]) {
-            if (!report[kind + "_url"]) continue;
-            const link = document.createElement("a");
-            link.href = report[kind + "_url"];
-            link.textContent = "↓ " + report[kind + "_filename"];
-            item.append("\n", link);
-          }
-          output.append(item);
-        }
-      } else
-        output.textContent =
-          result.message ||
-          (result.running ? "Syncing…" : result.last_result || "Idle");
+      const response = await fetch("/api/v1/bug-reports", {
+        method: "POST",
+        body: new FormData(reportForm),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      const result = await response.json();
+      reportForm.reset();
+      output.textContent =
+        (en ? "Report received · " : "反馈已收到 · ") + result.id;
     } catch (error) {
       output.textContent = error.message;
     } finally {
-      if (submitter) submitter.disabled = false;
+      submit.disabled = false;
     }
   };

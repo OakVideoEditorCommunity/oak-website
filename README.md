@@ -1,6 +1,6 @@
 # Oak Video Editor 官网
 
-[Oak](https://github.com/OakVideoEditorCommunity/oak-editor) 是一款从 Olive 分支发展而来的开源桌面视频编辑器，支持 Windows、macOS 和 Linux。0.5 系列以 Rust 重写，桌面应用、命令行工具和后台工作进程共享 [Quercus 引擎](https://github.com/OakVideoEditorCommunity/quercus-engine)。
+[Oak](https://github.com/OakVideoEditorCommunity/oak-editor) 是一款从 Olive 分支发展而来的开源桌面视频编辑器，支持 Windows、macOS 和 Linux。0.6 测试版采用 C# 与 Avalonia 构建桌面界面，视频处理使用 [Quercus 引擎](https://github.com/OakVideoEditorCommunity/quercus-engine)。
 
 剪辑时可以用代理素材降低预览负担，在多轨时间线上分别处理画面、对白和配乐。OpenFX 支持扩展效果，OpenColorIO 与 LUT 用于管理色彩转换。工程编辑记录默认写入 SQLite，也支持 PostgreSQL。OpenTimelineIO 和 Final Cut Pro XML 用于与其他剪辑软件交换序列。具体功能以对应版本为准。
 
@@ -16,7 +16,40 @@ go run .
 
 访问 [中文首页](http://127.0.0.1:18372/) 或 [英文首页](http://127.0.0.1:18372/en/)。修改模板或静态资源后重新启动。可通过 APP__SERVER__HOST 和 APP__SERVER__PORT 修改监听地址。
 
-不配置数据库即可运行。反馈写入 data/ 下按 UUID 分隔的私有目录，下载跳转 GitHub，统计来自 GitHub。启用 PostgreSQL 后，统计改用本站下载日志。管理页面 /admin 需要设置 APP__ADMIN__TOKEN，空值会禁用管理接口。go run 读取进程环境变量，不自动读取 .env。
+不配置数据库即可运行。反馈写入 data/ 下按 UUID 分隔的私有目录，下载跳转 GitHub，统计来自 GitHub。启用 PostgreSQL 后，统计改用本站下载日志。管理页面 /admin 仅供管理员登录。go run 读取进程环境变量，不自动读取 .env。
+
+## 管理员
+
+没有公众注册入口。先用服务器终端初始化首个管理员，密码从标准输入读取。请使用独立的强密码。以下命令适用于 Bash，Docker 部署时请在容器启动后将 go run . init-admin alice 换成 docker compose exec -T website oak init-admin alice。
+
+```bash
+read -rsp 'Initial admin password: ' password
+printf '%s' "$password" | go run . init-admin alice
+unset password
+```
+
+- 只有空账号库可以初始化。生产环境使用 PostgreSQL 的 site_admins 表，本地模式使用 APP__DATA_DIR 下的 admins.json，密码使用 bcrypt 存储。切换存储前请备份账号数据。
+- 登录 /admin 后可添加管理员、重设密码、停用和启用其他账号。用户名由 3–40 个英文字母、数字、点、下划线或短横线组成，以字母或数字开头。密码长度 12–72 字节。禁止停用自己。修改本人密码需验证原密码。改密和停用会撤销该账号的会话。
+- 会话在单实例服务内存中保存 8 小时，重启后需要重新登录。反向代理应保留原始 Host，生产站点设置 HTTPS 的 APP__SERVER__PUBLIC_URL 以启用 Secure Cookie，限制登录请求速率。使用 HTTP 本地调试时设置对应的 http 地址。
+- 公众可以下载和提交反馈。查看反馈、附件、同步进度及触发同步均要求登录。原管理员密钥已失效。账号系统仅用于官网，与 Oak 编辑器的项目库相互独立。
+
+## VitePress 手册
+
+[中文手册](https://oakvideoeditorcommunity.github.io/oak-website/) 和 [English guide](https://oakvideoeditorcommunity.github.io/oak-website/en/) 的源文件在 manual/，中文为根路径，英文为 /en/。在两个终端分别运行官网和手册。
+
+```sh
+APP__DOCS__PUBLIC_URL=http://127.0.0.1:5173 go run .
+```
+
+```sh
+cd manual
+npm ci
+OAK_SITE=http://127.0.0.1:18372 npm run dev -- --host 127.0.0.1 --port 5173
+```
+
+官网模板使用 web/static/editor.png，手册构建时自动复制该图和图标。编辑步骤以 oak-csharp 的 dotnet/Oak.Editor 菜单、快捷键、导出对话框及本地 0.6 为准。额外实机截图来自独立的临时项目。
+
+本地预检可在 manual 中运行 PAGES_BASE=/oak-website/ npm run build。审核截图中的本机路径和文档后，先在仓库 Pages 设置中选择 GitHub Actions，再手动运行 Publish Oak user guide 工作流。该工作流只上传 VitePress 构建产物，普通 push 不会发布。官网默认指向上述 Pages 地址，可通过 APP__DOCS__PUBLIC_URL 设置自定义文档域名。
 
 ## 部署
 
@@ -26,7 +59,7 @@ cp .env.example .env
 docker compose up --build -d
 ```
 
-Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射到同一个 Go 服务的 8080 端口，便于沿用旧反代。生产环境请配置 HTTPS、反馈请求限流和数据备份，设置强随机管理令牌。新建库时选择 URL 安全的数据库密码。已有卷须使用原密码。
+Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射到同一个 Go 服务的 8080 端口，便于沿用旧反代。生产环境请配置 HTTPS、反馈请求限流和数据备份，并初始化管理员账号。新建库时选择 URL 安全的数据库密码。已有卷须使用原密码。
 
 从旧版迁移前，请备份 pgdata 和 R2，停止旧版写入并保持 Compose 项目名一致。保留 pgdata，切勿删除卷。schema.sql 仅在表不存在时创建表。同步按标签和文件名复用原有 UUID 和 R2 对象键。切换后停用旧的 frontend、backend 和 Watchtower 服务。新版不再依赖 Nuxt 的 CDN 域名前缀。prod-* 标签工作流发布单个镜像 ghcr.io/oakvideoeditorcommunity/oak-website，默认 Compose 从本地构建。
 
@@ -39,19 +72,19 @@ Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射�
 | APP__SERVER__PUBLIC_URL | 邮件附件链接及公开页面 canonical / Open Graph 的站点前缀（须为无查询串的 http/https 根地址） |
 | APP__DOCS__HTML_DIR | 可选，挂载预构建 HTML 目录，支持 versions.json 和旧式 zh、en 目录 |
 
-未启用 R2 时，附件保存在 APP__DATA_DIR，容器默认使用 site-data 卷。请在切换存储前迁移附件。附件直链包含报告 UUID，持有链接的人可读取文件，请勿公开分享。
+未启用 R2 时，附件保存在 APP__DATA_DIR，容器默认使用 site-data 卷。请在切换存储前迁移附件。附件由官网鉴权后返回。
 
 ## 页面与接口
 
-- / 与 /zh/ 为中文，/en/ 为英文。首页的山景和交互工作台是概念演示，实机截图取自 Oak 的 docs/imgs/screenshot.png。功能和路线图在 web/intro.html 中维护。
+- / 与 /zh/ 为中文，/en/ 为英文。首页的山景和交互工作台是概念演示，实机截图位于 web/static/editor.png。功能和路线图在 web/intro.html 中维护。
 - /download、/downloads 和 /releases/{tag} 提供安装包和说明。/docs 及子路径跳转至独立文档站。
 - GET /api/v1/health、/api/v1/releases、/api/v1/releases/latest、/api/v1/releases/{id} 和 /api/v1/stats/downloads 提供健康状态、版本与计数。
 - GET /api/v1/releases/{id}/download 支持 asset_id 或 platform 与 arch，优先使用已镜像文件。GET /api/v1/update/latest 优先返回稳定版，没有时回退到预览版。
 - POST /api/v1/bug-reports 接受 multipart 表单，必填 title、version、content，可选 email、screenshot、log，每个附件不超过 10 MiB。GET /api/admin/bug-reports 返回反馈列表。
 - GET /api/v1/docs、/api/v1/docs/versions 和 /api/v1/docs/{version}/{lang}/{slug} 读取本地文档，版本可省略。
-- 管理接口使用 Authorization Bearer 令牌。POST /api/admin/releases/sync 接受空对象或包含 tag 的 JSON，GET /api/admin/releases/sync/status 查看结果。
+- 管理接口使用 HttpOnly 会话 Cookie，POST 还需 X-Oak-Request 请求头，值为 admin。POST /api/admin/releases/sync 接受空对象或包含 tag 的 JSON，GET /api/admin/releases/sync/status 查看结果。
 
-启用 PostgreSQL 且库中已有发布记录时，启动优先从数据库加载以保留存量版本、UUID 和 R2 键；未配数据库或空库时才加载内置 releases.json。随后每 30 分钟刷新 GitHub 最近 100 条发布记录，忽略草稿与调试包。刷新失败保留当前列表。自动刷新只更新元数据，管理员触发同步后才镜像缺失的安装包。若需更新离线快照，仅保留公开版本及必要字段。
+启动时优先加载数据库或本地 catalog.json，否则使用内置 releases.json。只有管理员手动发起同步时才请求 GitHub 最近 100 条发布记录。同步会更新整个公开列表，跳过草稿和调试包。可选 tag 仅限制 R2 镜像范围。后台显示处理阶段、当前文件、尝试次数、读取字节数和失败文件。已镜像的安装包会跳过。服务重启会清空当前任务进度。
 
 ## 验证
 

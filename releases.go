@@ -7,6 +7,8 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
@@ -91,6 +93,14 @@ func sortAssets(assets []Asset) {
 }
 
 func bootstrapCatalog() error {
+	if db == nil {
+		if data, err := os.ReadFile(filepath.Join(directory(), "catalog.json")); err == nil {
+			if err = publish(data); err == nil {
+				return nil
+			}
+			log.Print("invalid cached catalog: ", err)
+		}
+	}
 	if db != nil {
 		c, hasRows, err := loadCatalogFromDB()
 		if err == nil && hasRows {
@@ -277,17 +287,42 @@ func releaseAPI(w http.ResponseWriter, r *http.Request) {
 	http.NotFound(w, r)
 }
 
+type syncProgress struct {
+	Running   bool       `json:"running"`
+	Stage     string     `json:"stage"`
+	Actor     string     `json:"actor"`
+	Tag       string     `json:"tag"`
+	Finished  *time.Time `json:"last_finished_at"`
+	Result    string     `json:"last_result"`
+	Releases  int        `json:"releases"`
+	Total     int        `json:"total"`
+	Completed int        `json:"completed"`
+	Skipped   int        `json:"skipped"`
+	File      string     `json:"file"`
+	Attempt   int        `json:"attempt"`
+	Bytes     int64      `json:"bytes"`
+	Size      int64      `json:"size"`
+	Failed    []string   `json:"failed"`
+}
+
 var syncState struct {
 	sync.Mutex
-	running  bool
-	finished *time.Time
-	result   string
+	progress syncProgress
+}
+
+func progress(change func(*syncProgress)) {
+	syncState.Lock()
+	defer syncState.Unlock()
+	if syncState.progress.Running {
+		change(&syncState.progress)
+	}
 }
 
 func syncStatus(w http.ResponseWriter, r *http.Request) {
 	syncState.Lock()
-	defer syncState.Unlock()
-	respond(w, object{"running": syncState.running, "last_finished_at": syncState.finished, "last_result": syncState.result})
+	state := syncState.progress
+	syncState.Unlock()
+	respond(w, state)
 }
 
 func syncNow(w http.ResponseWriter, r *http.Request) {
@@ -296,8 +331,8 @@ func syncNow(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "invalid JSON", 400)
 		return
 	}
-	if !startSync(body.Tag, true) {
-		http.Error(w, "sync running", 400)
+	if !startSync(strings.TrimSpace(body.Tag), r.PathValue("actor")) {
+		http.Error(w, "sync running", 409)
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
@@ -305,24 +340,26 @@ func syncNow(w http.ResponseWriter, r *http.Request) {
 	respond(w, object{"message": "sync started"})
 }
 
-func startSync(tag string, mirror bool) bool {
+func startSync(tag, actor string) bool {
 	syncState.Lock()
 	defer syncState.Unlock()
-	if syncState.running {
+	if syncState.progress.Running {
 		return false
 	}
-	syncState.running = true
+	syncState.progress = syncProgress{Running: true, Stage: "github", Actor: actor, Tag: tag}
 	go func() {
-		result, err := refresh(tag, mirror)
-		if err != nil {
-			result = err.Error()
-		}
-		syncState.Lock()
-		defer syncState.Unlock()
-		now := time.Now()
-		syncState.finished = &now
-		syncState.running = false
-		syncState.result = result
+		result, err := refresh(tag, true)
+		progress(func(p *syncProgress) {
+			now := time.Now()
+			p.Finished = &now
+			p.Running = false
+			p.Stage = "done"
+			p.Result = result
+			if err != nil {
+				p.Stage = "error"
+				p.Result = err.Error()
+			}
+		})
 	}()
 	return true
 }
@@ -355,7 +392,9 @@ func refresh(tag string, mirror bool) (string, error) {
 	if res.StatusCode != 200 {
 		return "", fmt.Errorf("GitHub: %s", res.Status)
 	}
-	data, err := io.ReadAll(io.LimitReader(res.Body, 16<<20))
+	progress(func(p *syncProgress) { p.Size = res.ContentLength })
+	data, err := io.ReadAll(io.LimitReader(io.TeeReader(res.Body, progressWriter{}), 16<<20))
+	progress(func(p *syncProgress) { p.Stage = "validate"; p.Bytes = 0; p.Size = 0 })
 	if err != nil {
 		return "", err
 	}
@@ -365,6 +404,12 @@ func refresh(tag string, mirror bool) (string, error) {
 	}
 	if tag != "" && !hasReleaseTag(c.Releases, tag) {
 		return "", fmt.Errorf("release tag %q not found", tag)
+	}
+	progress(func(p *syncProgress) { p.Stage = "save"; p.Releases = len(c.Releases) })
+	if db == nil {
+		if err = privateWrite("catalog.json", data); err != nil {
+			return "", err
+		}
 	}
 	if err = storeCatalog(c); err != nil {
 		return "", err
@@ -377,7 +422,16 @@ func refresh(tag string, mirror bool) (string, error) {
 			}
 			return fmt.Sprintf("metadata refreshed (%d releases; R2 mirror disabled)", len(rels)), nil
 		}
-		return mirrorAssets(tag, data)
+		return mirrorAssets(tag, data, mirrorOne)
 	}
 	return fmt.Sprintf("metadata refreshed (%d releases)", len(rels)), nil
+}
+
+// Count bytes read from the current response. A file only counts as complete
+// after object storage and the database both acknowledge it.
+type progressWriter struct{}
+
+func (progressWriter) Write(data []byte) (int, error) {
+	progress(func(p *syncProgress) { p.Bytes += int64(len(data)) })
+	return len(data), nil
 }
