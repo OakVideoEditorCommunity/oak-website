@@ -246,7 +246,7 @@ func notify(item object) error {
 	host, port := env("SMTP__HOST", ""), env("SMTP__PORT", "465")
 	addr := net.JoinHostPort(host, port)
 	user := env("SMTP__USERNAME", "")
-	from, to := env("SMTP__FROM", user), env("SMTP__REPORT_RECIPIENT", "report@oakvideoeditor.org")
+	from, to := env("SMTP__FROM", user), env("SMTP__REPORT_RECIPIENT", "report@lists.oakvideoeditor.org")
 	cfg := &tls.Config{ServerName: host, MinVersion: tls.VersionTLS12}
 	conn, err := net.DialTimeout("tcp", addr, 10*time.Second)
 	if err != nil {
