@@ -1,4 +1,4 @@
-name: Publish Oak user guide
+name: Redirect legacy guide links
 on:
   workflow_dispatch:
 permissions:
@@ -9,26 +9,33 @@ concurrency:
   group: pages
   cancel-in-progress: false
 jobs:
-  publish:
+  redirect:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: manual/package-lock.json
-      - uses: actions/configure-pages@v5
-        id: pages
-      - run: npm ci && npm run build
-        working-directory: manual
-        env:
-          PAGES_BASE: ${{ steps.pages.outputs.base_path }}/
+      - name: Preserve old chapter URLs
+        run: |
+          mkdir -p redirect/en
+          cat >redirect/index.html <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <title>Oak 使用手册 · Oak User Guide</title>
+          <a href="https://oakvideoeditorcommunity.github.io/oak-docs/">Oak 使用手册 · Oak User Guide</a>
+          <script>
+            const path = location.pathname.replace(/^\/oak-website\/?/, '');
+            location.replace('https://oakvideoeditorcommunity.github.io/oak-docs/' + path + location.search + location.hash);
+          </script>
+          HTML
+          cp redirect/index.html redirect/404.html
+          cp redirect/index.html redirect/en/index.html
+          for chapter in assemble assistant audio captions color edit effects export first-captions first-export first-story glossary handoff interface keys multicam performance reference sequences speech start titles trim trouble workspace; do
+            cp redirect/index.html "redirect/$chapter.html"
+            cp redirect/index.html "redirect/en/$chapter.html"
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: manual/.vitepress/dist
+          path: redirect
       - uses: actions/deploy-pages@v4
         id: deployment

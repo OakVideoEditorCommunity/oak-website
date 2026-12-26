@@ -65,7 +65,7 @@ func publicURL() string {
 }
 
 func routes() http.Handler {
-	docsBase := strings.TrimRight(env("DOCS__PUBLIC_URL", "https://oakvideoeditorcommunity.github.io/oak-website"), "/") + "/"
+	docsBase := strings.TrimRight(env("DOCS__PUBLIC_URL", "https://docs.oakvideoeditor.org"), "/") + "/"
 	m := http.NewServeMux()
 	assets, _ := fs.Sub(files, "web/static")
 	m.Handle("GET /static/", http.StripPrefix("/static/", http.FileServerFS(assets)))
@@ -128,8 +128,9 @@ func routes() http.Handler {
 				}
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
 				if err := pages.ExecuteTemplate(w, "index.html", object{
-					"Shots": []string{"Summit", "Forest", "Sunrise", "Glacier"},
-					"EN":    base == "/en", "Base": base, "Alt": alt + strings.TrimPrefix(r.URL.Path, base),
+					"DocsBase": docsBase,
+					"Shots":    []string{"Summit", "Forest", "Sunrise", "Glacier"},
+					"EN":       base == "/en", "Base": base, "Alt": alt + strings.TrimPrefix(r.URL.Path, base),
 					"Path": path, "Release": current, "List": list,
 					"CanonicalURL": canonicalURL, "ZhURL": zhURL, "EnURL": enURL, "OGImage": siteURL + "/static/editor.png",
 					"Repo": editorRepoURL(), "ReleaseRepo": releaseRepoURL(),

@@ -22,7 +22,7 @@
 <link rel="icon" href="/static/oak.svg"><link rel="stylesheet" href="/static/site.css"><script defer src="/static/site.js"></script></head>
 <body>
 <header>{{template "brand" .}}
-<nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.Base}}/docs" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a></nav>
+<nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a></nav>
 <div class="tools"><a href="{{.Alt}}">{{template "i" "globe"}}{{if .EN}}中文{{else}}EN{{end}}</a><a class="btn small" href="{{.Base}}/download">{{template "i" "download"}}{{if .EN}}Download{{else}}下载 Oak{{end}}</a><button id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false">{{template "i" "menu"}}</button></div></header>
 <main>
 {{if eq .Path "/"}}
@@ -34,7 +34,7 @@
 </section>
 <figure id="screenshot">
 <a class="shot-link" href="/static/editor.png" target="_blank" rel="noopener"><img src="/static/editor.png" width="3839" height="2085" fetchpriority="high" alt="{{if .EN}}Oak desktop with SMPTE color bars, Effect Library, Inspector and a five-second clip on V1{{else}}Oak 实机界面，节目监视器显示 SMPTE 彩条，下方 V1 轨道上有五秒片段，两侧为效果库和检查器{{end}}"></a>
-<figcaption>{{if .EN}}Oak 0.6 · Desktop workspace{{else}}Oak 0.6 · 桌面实机截图{{end}} <a href="/static/editor.png" target="_blank" rel="noopener">{{if .EN}}Full resolution{{else}}查看原图{{end}} ↗</a> <a href="{{.Base}}/docs">{{if .EN}}Try this exercise{{else}}跟着手册做出这段彩条{{end}} →</a></figcaption>
+<figcaption>{{if .EN}}Oak 0.6 · Desktop workspace{{else}}Oak 0.6 · 桌面实机截图{{end}} <a href="/static/editor.png" target="_blank" rel="noopener">{{if .EN}}Full resolution{{else}}查看原图{{end}} ↗</a> <a href="{{.DocsBase}}{{if .EN}}en/{{end}}">{{if .EN}}Try this exercise{{else}}跟着手册做出这段彩条{{end}} →</a></figcaption>
 </figure>
 {{template "intro" .}}
 {{else if eq .Path "/download"}}

@@ -49,7 +49,7 @@ func TestPages(t *testing.T) {
 			t.Errorf("%s: %d missing %q", path, w.Code, want)
 		}
 	}
-	if w := get(h, "/zh/docs/zh/setup"); w.Header().Get("Location") != "https://oakvideoeditorcommunity.github.io/oak-website/zh/setup" {
+	if w := get(h, "/zh/docs/zh/setup"); w.Header().Get("Location") != "https://docs.oakvideoeditor.org/zh/setup" {
 		t.Fatal(w.Header())
 	}
 	for _, base := range []string{"/en", "/zh"} {

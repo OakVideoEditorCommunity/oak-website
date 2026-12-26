@@ -35,21 +35,13 @@ unset password
 
 ## VitePress 手册
 
-[中文手册](https://oakvideoeditorcommunity.github.io/oak-website/) 和 [English guide](https://oakvideoeditorcommunity.github.io/oak-website/en/) 的源文件在 manual/，中文为根路径，英文为 /en/。在两个终端分别运行官网和手册。
+[中文手册](https://docs.oakvideoeditor.org/) 和 [English guide](https://docs.oakvideoeditor.org/en/) 由 [oak-docs](https://github.com/OakVideoEditorCommunity/oak-docs) 独立维护和发布。官网导航和旧的 /docs 路由共用 APP__DOCS__PUBLIC_URL。
+
+在 oak-docs 的 manual 目录运行 npm ci 和 npm run dev。预览官网时可运行以下命令。
 
 ```sh
 APP__DOCS__PUBLIC_URL=http://127.0.0.1:5173 go run .
 ```
-
-```sh
-cd manual
-npm ci
-OAK_SITE=http://127.0.0.1:18372 npm run dev -- --host 127.0.0.1 --port 5173
-```
-
-官网模板使用 web/static/editor.png，手册构建时自动复制该图和图标。编辑步骤以 oak-csharp 的 dotnet/Oak.Editor 菜单、快捷键、导出对话框及本地 0.6 为准。额外实机截图来自独立的临时项目。
-
-本地预检可在 manual 中运行 PAGES_BASE=/oak-website/ npm run build。审核截图中的本机路径和文档后，先在仓库 Pages 设置中选择 GitHub Actions，再手动运行 Publish Oak user guide 工作流。该工作流只上传 VitePress 构建产物，普通 push 不会发布。官网默认指向上述 Pages 地址，可通过 APP__DOCS__PUBLIC_URL 设置自定义文档域名。
 
 ## 部署
 

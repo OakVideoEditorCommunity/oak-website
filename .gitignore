@@ -8,9 +8,3 @@
 .idea
 .vscode
 *.swp
-
-/manual/node_modules/
-/manual/.vitepress/cache/
-/manual/.vitepress/dist/
-/manual/public/editor.png
-/manual/public/oak.svg
