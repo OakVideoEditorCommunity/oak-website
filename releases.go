@@ -47,6 +47,15 @@ func (a Asset) Label() string {
 	}[a.Platform]
 }
 
+func (r Release) HasMac(arch string) bool {
+	for _, a := range r.Assets {
+		if a.Platform == "macos" && a.Arch == arch {
+			return true
+		}
+	}
+	return false
+}
+
 func (a Asset) ArchLabel() string {
 	switch strings.ToLower(a.Arch) {
 	case "arm64", "aarch64":
@@ -87,6 +96,10 @@ func sortAssets(assets []Asset) {
 				}
 			}
 			return len(formats)
+		}
+		// Preserve Apple silicon as the default for older macOS clients without an arch.
+		if assets[i].Platform == "macos" && assets[j].Platform == "macos" {
+			return assets[i].Arch == "arm64" && assets[j].Arch != "arm64"
 		}
 		return rank(assets[i].Platform) < rank(assets[j].Platform)
 	})
@@ -136,11 +149,18 @@ func classify(name string) (string, string) {
 	arch := ""
 	if strings.Contains(n, "arm64") || strings.Contains(n, "aarch64") {
 		arch = "arm64"
-	} else if strings.Contains(n, "x64") || strings.Contains(n, "amd64") || strings.Contains(n, "x86_64") {
+	} else if strings.Contains(n, "x64") || strings.Contains(n, "amd64") || strings.Contains(n, "x86_64") || strings.Contains(n, "x86-64") {
 		arch = "x86_64"
 	}
 	for _, f := range formats {
 		if strings.HasSuffix(n, f.ext) {
+			if f.name == "macos" && arch == "" {
+				for _, part := range strings.FieldsFunc(n, func(r rune) bool { return strings.ContainsRune("-_. ", r) }) {
+					if part == "intel" || part == "intel64" {
+						arch = "x86_64"
+					}
+				}
+			}
 			if f.ext == ".deb" && strings.Contains(n, "openkylin") {
 				if arch == "arm64" {
 					return "openkylin-arm", arch
@@ -233,6 +253,14 @@ func publish(data []byte) error {
 
 func selectAsset(rel Release, q url.Values) *Asset {
 	p, id, arch := strings.ToLower(q.Get("platform")), q.Get("asset_id"), q.Get("arch")
+	if p == "macos" {
+		switch strings.ToLower(arch) {
+		case "intel", "intel64", "x64", "amd64", "x86-64", "x86_64":
+			arch = "x86_64"
+		case "aarch64", "arm64":
+			arch = "arm64"
+		}
+	}
 	for _, a := range rel.Assets {
 		if id != "" {
 			if a.ID == id {

@@ -19,7 +19,7 @@
 <meta property="og:image" content="{{.OGImage}}">
 <meta property="og:locale" content="{{if .EN}}en_US{{else}}zh_CN{{end}}">
 <meta name="twitter:card" content="summary_large_image">{{end}}
-<link rel="icon" href="/static/oak.svg"><link rel="stylesheet" href="/static/site.css?v=5"><script defer src="/static/site.js?v=5"></script></head>
+<link rel="icon" href="/static/oak.svg"><link rel="stylesheet" href="/static/site.css?v=5"><script defer src="/static/site.js?v=6"></script></head>
 <body>
 <header>{{template "brand" .}}
 <nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a class="ai-nav" href="{{.Base}}/#ai">{{if .EN}}AI editing{{else}}AI 剪辑{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a></nav>
@@ -44,8 +44,13 @@
 {{if .List}}
 {{if .Release.Tag}}<div class="row"><select id="version" aria-label="{{if .EN}}Version{{else}}版本{{end}}">{{range .List}}<option value="{{$.Base}}/releases/{{.Tag}}" {{if eq $.Release.ID .ID}}selected{{end}}>{{.Tag}}</option>{{end}}</select><span class="meta-date">{{.Release.Date.Format "2006-01-02"}}</span><span class="dl-total" id="dl-total" hidden></span><a href="{{.Release.Repository}}/releases/tag/{{.Release.Tag}}" target="_blank" rel="noopener">GitHub ↗</a></div>{{end}}
 {{if .Release.Pre}}<p class="notice">{{if .EN}}Preview build. Back up your projects before testing.{{else}}这是预览版本，试用前请备份工程。{{end}}</p>{{end}}
+{{if and (.Release.HasMac "arm64") (.Release.HasMac "x86_64")}}
+<p class="notice">{{if .EN}}On your Mac, open Apple menu → About This Mac. For an Apple chip, choose Apple silicon. For an Intel processor, choose Intel Mac.{{else}}在苹果菜单 →「关于本机」中查看机型。芯片为 Apple M 系列请选择 Apple 芯片版，处理器为 Intel 请选择 Intel Mac 版。{{end}}</p>
+{{else if and (eq .Release.Tag "v0.6.1") (eq .Release.ID (index .List 0).ID) (.Release.HasMac "arm64")}}
+<p class="notice">{{if .EN}}The Mac installer for v0.6.1 requires Apple silicon. Intel Mac support is planned for v0.6.2.{{else}}v0.6.1 的 Mac 安装包仅适用于 Apple 芯片。Intel Mac 版计划从 v0.6.2 开始提供。{{end}}</p>
+{{end}}
 <div class="panel packages">{{range .Release.Assets}}
-<a class="package" href="/api/v1/releases/{{$.Release.ID}}/download?asset_id={{.ID}}" data-platform="{{.Platform}}" data-arch="{{.Arch}}" data-asset-id="{{.ID}}"><div class="pkg-main"><div class="pkg-head"><strong>{{.Label}}</strong>{{if .ArchLabel}}<span class="tag arch">{{.ArchLabel}}</span>{{end}}{{if .Ext}}<span class="tag ext">{{.Ext}}</span>{{end}}</div><span class="pkg-file">{{.Filename}}</span></div><div class="pkg-meta"><small class="pkg-count" hidden></small><small class="pkg-size">{{.MB}}</small>{{template "i" "download"}}</div></a>{{end}}</div>
+<a class="package" href="/api/v1/releases/{{$.Release.ID}}/download?asset_id={{.ID}}" data-platform="{{.Platform}}" data-arch="{{.Arch}}" data-asset-id="{{.ID}}"><div class="pkg-main"><div class="pkg-head"><strong>{{.Label}}{{if eq .Platform "macos"}}{{if eq .Arch "arm64"}} · {{if $.EN}}Apple silicon{{else}}Apple 芯片{{end}}{{else if eq .Arch "x86_64"}} · Intel Mac{{end}}{{end}}</strong>{{if .ArchLabel}}<span class="tag arch">{{.ArchLabel}}</span>{{end}}{{if .Ext}}<span class="tag ext">{{.Ext}}</span>{{end}}</div><span class="pkg-file">{{.Filename}}</span></div><div class="pkg-meta"><small class="pkg-count" hidden></small><small class="pkg-size">{{.MB}}</small>{{template "i" "download"}}</div></a>{{end}}</div>
 {{template "webadmin" .}}
 <h2>{{if .EN}}Release notes{{else}}更新说明{{end}}</h2><div class="notes">{{markdown .Release.Notes}}</div>
 {{else}}

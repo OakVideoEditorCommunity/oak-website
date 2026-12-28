@@ -668,3 +668,45 @@ func TestHomeLayout(t *testing.T) {
 		}
 	}
 }
+
+func TestMacDownloads(t *testing.T) {
+	h := site(t)
+	for _, name := range []string{"Oak-macOS-Intel.dmg", "Oak-osx-x64.pkg", "Oak-macOS-amd64.dmg", "Oak-macOS-x86-64.dmg"} {
+		if platform, arch := classify(name); platform != "macos" || arch != "x86_64" {
+			t.Errorf("%s classified as %s/%s", name, platform, arch)
+		}
+	}
+	const armOnly = `[{"tag_name":"v0.6.1","assets":[{"name":"Oak-macOS-arm64.dmg","browser_download_url":"https://github.com/example/repo/releases/download/v0.6.1/Oak-macOS-arm64.dmg"}]}]`
+	if err := publish([]byte(armOnly)); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(get(h, "/download").Body.String(), "计划从 v0.6.2") || selectAsset(catalog.Load().Releases[0], url.Values{"platform": {"macos"}, "arch": {"intel"}}) != nil {
+		t.Fatal("missing Intel notice or incorrect fallback to ARM")
+	}
+	const both = `[{"tag_name":"v0.6.2","assets":[
+		{"name":"Oak-macOS-x86_64.dmg","browser_download_url":"https://github.com/example/repo/releases/download/v0.6.2/Oak-macOS-x86_64.dmg"},
+		{"name":"Oak-macOS-arm64.dmg","browser_download_url":"https://github.com/example/repo/releases/download/v0.6.2/Oak-macOS-arm64.dmg"}
+	]}]`
+	if err := publish([]byte(both)); err != nil {
+		t.Fatal(err)
+	}
+	rel := catalog.Load().Releases[0]
+	for _, path := range []string{"/download", "/en/download", "/releases/v0.6.2"} {
+		body := get(h, path).Body.String()
+		if strings.Count(body, `data-platform="macos"`) != 2 || !strings.Contains(body, "macOS · Intel Mac") || !strings.Contains(body, "macOS · Apple") || strings.Contains(body, "计划从") {
+			t.Errorf("invalid dual Mac listing at %s", path)
+		}
+		for _, asset := range rel.Assets {
+			link := "/api/v1/releases/" + rel.ID + "/download?asset_id=" + asset.ID
+			if !strings.Contains(body, link) || get(h, link).Header().Get("Location") != asset.URL {
+				t.Errorf("wrong download for %s", asset.Filename)
+			}
+		}
+	}
+	for arch, want := range map[string]string{"": "arm64", "arm64": "arm64", "intel": "x86_64", "x64": "x86_64", "x86_64": "x86_64"} {
+		got := get(h, "/api/v1/releases/latest/download?platform=macos&arch="+arch).Header().Get("Location")
+		if !strings.HasSuffix(got, "-"+want+".dmg") {
+			t.Errorf("arch %q redirected to %s", arch, got)
+		}
+	}
+}

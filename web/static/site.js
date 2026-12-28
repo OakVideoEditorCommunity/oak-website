@@ -53,7 +53,8 @@ async function detectClient() {
     else if (ua.includes("linux") || navPlatform.includes("linux"))
       platform = "linux";
   }
-  if (!arch) {
+  // Apple silicon browsers can also report MacIntel or an Intel user agent.
+  if (!arch && platform !== "macos") {
     if (
       ua.includes("arm64") ||
       ua.includes("aarch64") ||
