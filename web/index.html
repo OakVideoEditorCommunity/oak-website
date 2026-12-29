@@ -19,7 +19,7 @@
 <meta property="og:image" content="{{.OGImage}}">
 <meta property="og:locale" content="{{if .EN}}en_US{{else}}zh_CN{{end}}">
 <meta name="twitter:card" content="summary_large_image">{{end}}
-<link rel="icon" href="/static/oak.svg?v=f902fff0"><link rel="stylesheet" href="/static/site.css?v=12"><script defer src="/static/site.js?v=9"></script></head>
+<link rel="icon" href="/static/oak.svg?v=f902fff0"><link rel="stylesheet" href="/static/site.css?v=13"><script defer src="/static/site.js?v=10"></script></head>
 <body>
 <header>{{template "brand" .}}
 <nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a class="ai-nav" href="{{.Base}}/#ai">{{if .EN}}AI editing{{else}}AI 剪辑{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a><a href="{{.Base}}/announcements">{{if .EN}}News{{else}}公告{{end}}</a><a href="{{.Base}}/bug-report"{{if eq .Path "/bug-report"}} aria-current="page"{{end}}>{{if .EN}}Report a bug{{else}}问题反馈{{end}}</a></nav>

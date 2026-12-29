@@ -2,10 +2,18 @@
 <div class="panel" id="flatpak">
   <div class="install-title">
     <h2>{{if .EN}}Install with Flatpak on Linux{{else}}在 Linux 上通过 Flatpak 安装{{end}}</h2>
-    <button type="button" class="btn small" id="copy-flatpak" hidden aria-live="polite">{{if .EN}}Copy commands{{else}}复制命令{{end}}</button>
+    <button type="button" class="btn small" data-copy="flatpak-commands" hidden aria-live="polite">{{if .EN}}Copy commands{{else}}复制命令{{end}}</button>
   </div>
   <p>{{if .EN}}With Flatpak installed, run these commands in order to add the Oak repository and install Oak for your user account. This installs the repository’s stable release regardless of the version selected above.{{else}}请先安装 Flatpak，再在终端依次运行以下命令，为当前用户添加 Oak 软件源并安装 Oak。安装的是软件源中的稳定版，不受上方版本选择影响。{{end}}</p>
   <pre><code id="flatpak-commands">flatpak remote-add --user --if-not-exists oak https://flatpak.oakvideoeditor.org/oak.flatpakrepo
 flatpak install --user oak io.github.OakVideoEditorCommunity.Oak</code></pre>
+  <details>
+    <summary>{{if .EN}}Commercial OFX plug-in can’t find its license?{{else}}商业 OFX 插件无法识别授权？{{end}}</summary>
+    <p>{{if .EN}}Commercial OFX plug-ins may store license files in locations that the Flatpak sandbox can’t access by default. If a trusted plug-in reports a missing license even after activation, quit Oak, run the command below, then reopen Oak and try again. This gives Oak and its plug-ins broad read and write access to files on your computer for your user account. The permission persists across restarts.{{else}}商业 OFX 插件的授权文件存放位置因厂商而异，可能在 Flatpak 沙盒默认允许访问的目录之外。如果您信任的插件已激活却仍提示找不到授权文件，可先退出 Oak，运行以下命令，再重新打开 Oak 测试。此命令会扩大 Oak 及其插件对本机文件的读写权限，仅对当前用户生效，重启后仍然有效。{{end}}</p>
+    <pre><code id="flatpak-ofx">flatpak override --user --filesystem=host io.github.OakVideoEditorCommunity.Oak</code></pre>
+    <button type="button" class="btn small" data-copy="flatpak-ofx" hidden aria-live="polite">{{if .EN}}Copy OFX command{{else}}复制 OFX 命令{{end}}</button>
+    <p>{{if .EN}}To revoke this broad access, run the following command and restart Oak.{{else}}如需撤销这项广泛的访问权限，请运行以下命令并重启 Oak。{{end}}</p>
+    <pre><code>flatpak override --user --nofilesystem=host io.github.OakVideoEditorCommunity.Oak</code></pre>
+  </details>
 </div>
 {{end}}

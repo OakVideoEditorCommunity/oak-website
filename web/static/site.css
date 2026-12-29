@@ -1141,4 +1141,7 @@ body:has(.board)::before { filter: brightness(.48) saturate(.74); }
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-#copy-flatpak[hidden] { display: none; }
+#flatpak details { margin: 18px 0 0; padding: 14px 0 0; border-top: 1px solid var(--line); }
+#flatpak summary { cursor: pointer; color: var(--mint); }
+#flatpak details button { margin-top: 12px; }
+#flatpak [hidden] { display: none; }

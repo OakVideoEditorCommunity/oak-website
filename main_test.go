@@ -815,7 +815,7 @@ func TestFlatpakDownload(t *testing.T) {
 flatpak install --user oak io.github.OakVideoEditorCommunity.Oak`
 	for _, base := range []string{"", "/zh", "/en"} {
 		page := get(h, base+"/download").Body.String()
-		if strings.Count(page, commands) != 1 || !strings.Contains(page, `href="#flatpak"`) || !strings.Contains(page, `id="flatpak"`) {
+		if !strings.Contains(page, `id="flatpak-commands">`+commands+`</code>`) || !strings.Contains(page, "flatpak override --user --filesystem=host io.github.OakVideoEditorCommunity.Oak") || !strings.Contains(page, `href="#flatpak"`) || !strings.Contains(page, `id="flatpak"`) {
 			t.Errorf("missing Flatpak instructions on %s/download", base)
 		}
 	}

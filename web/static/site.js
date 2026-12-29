@@ -220,13 +220,13 @@ if (reportForm) {
   };
 }
 
-const copyFlatpak = $("#copy-flatpak");
-if (copyFlatpak && navigator.clipboard?.writeText) {
+for (const copyFlatpak of document.querySelectorAll("#flatpak [data-copy]")) {
+  if (!navigator.clipboard?.writeText) continue;
   copyFlatpak.hidden = false;
   const label = copyFlatpak.textContent;
   let reset;
   copyFlatpak.onclick = async () => {
-    const commands = $("#flatpak-commands");
+    const commands = document.getElementById(copyFlatpak.dataset.copy);
     try {
       await navigator.clipboard.writeText(commands.textContent);
       copyFlatpak.textContent = en ? "Copied" : "已复制";
