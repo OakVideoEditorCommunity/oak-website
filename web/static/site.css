@@ -395,6 +395,12 @@ footer {
   padding: 28px 0;
   font-size: 14px;
 }
+footer .trademark {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
 footer small {
   margin-right: auto;
   color: var(--muted);
