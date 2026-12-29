@@ -1,0 +1,11 @@
+{{define "flatpak"}}
+<div class="panel" id="flatpak">
+  <div class="install-title">
+    <h2>{{if .EN}}Install with Flatpak on Linux{{else}}在 Linux 上通过 Flatpak 安装{{end}}</h2>
+    <button type="button" class="btn small" id="copy-flatpak" hidden aria-live="polite">{{if .EN}}Copy commands{{else}}复制命令{{end}}</button>
+  </div>
+  <p>{{if .EN}}With Flatpak installed, run these commands in order to add the Oak repository and install Oak for your user account. This installs the repository’s stable release regardless of the version selected above.{{else}}请先安装 Flatpak，再在终端依次运行以下命令，为当前用户添加 Oak 软件源并安装 Oak。安装的是软件源中的稳定版，不受上方版本选择影响。{{end}}</p>
+  <pre><code id="flatpak-commands">flatpak remote-add --user --if-not-exists oak https://flatpak.oakvideoeditor.org/oak.flatpakrepo
+flatpak install --user oak io.github.OakVideoEditorCommunity.Oak</code></pre>
+</div>
+{{end}}

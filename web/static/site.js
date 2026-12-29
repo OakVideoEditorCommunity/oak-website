@@ -219,3 +219,22 @@ if (reportForm) {
     }
   };
 }
+
+const copyFlatpak = $("#copy-flatpak");
+if (copyFlatpak && navigator.clipboard?.writeText) {
+  copyFlatpak.hidden = false;
+  const label = copyFlatpak.textContent;
+  let reset;
+  copyFlatpak.onclick = async () => {
+    const commands = $("#flatpak-commands");
+    try {
+      await navigator.clipboard.writeText(commands.textContent);
+      copyFlatpak.textContent = en ? "Copied" : "已复制";
+    } catch {
+      window.getSelection()?.selectAllChildren(commands);
+      copyFlatpak.textContent = en ? "Copy manually" : "请手动复制";
+    }
+    clearTimeout(reset);
+    reset = setTimeout(() => { copyFlatpak.textContent = label; }, 2500);
+  };
+}

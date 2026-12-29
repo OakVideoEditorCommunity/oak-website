@@ -1120,3 +1120,25 @@ body:has(.board)::before { filter: brightness(.48) saturate(.74); }
   .report-grid { grid-template-columns: 1fr; }
   #report textarea[name="steps"] { min-height: 12em; }
 }
+
+.install-links, .install-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+.install-title { justify-content: space-between; }
+#flatpak { margin-top: 28px; scroll-margin-top: calc(var(--header-height) + 16px); }
+#flatpak h2 { margin: 0; font-size: clamp(22px, 3vw, 30px); }
+#flatpak p { margin: 14px 0; line-height: 1.75; color: var(--muted); }
+#flatpak pre {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #090f10;
+  color: var(--mint);
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#copy-flatpak[hidden] { display: none; }
