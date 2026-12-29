@@ -24,10 +24,11 @@
 </div></fieldset>
 <fieldset>
 <legend><small>03</small>{{if .EN}}How can we reach you?{{else}}联系方式{{end}}</legend>
-<p id="contact-help">{{if .EN}}Provide an email address or a platform and account ID. Only site administrators can view these details to follow up.{{else}}电子邮箱与其他联系方式至少填一项。仅网站管理员可查看，用于跟进问题。{{end}}</p>
+<p id="contact-help">{{if .EN}}Please provide an email address or a platform and account ID. If we can’t reproduce the issue, we need a way to ask about your setup or the steps you took and to confirm whether a fix works for you.{{else}}电子邮箱和其他联系方式至少填一项。如果我们无法复现问题，需要联系您核对软件版本、硬件配置或操作步骤，并在修复后确认问题是否解决。{{end}}</p>
+<p id="contact-privacy"><strong>{{if .EN}}Our privacy commitment{{else}}保密承诺{{end}}</strong> · {{if .EN}}We keep your personal information confidential. Only site administrators can view it to investigate and follow up on this report. We won’t publish your contact details or use them for marketing.{{else}}我们承诺对您的个人信息保密。仅网站管理员可查看这些信息，且只用于排查和跟进本次反馈。我们不会公开您的联系方式，也不会将其用于营销。{{end}}</p>
 <div class="report-grid">
-<label>{{if .EN}}Email{{else}}电子邮箱{{end}}<input name="email" type="email" autocomplete="email" aria-describedby="contact-help" maxlength="255" placeholder="name@example.com"></label>
-<label>{{if .EN}}Other contact (platform and ID){{else}}其他联系方式（平台和账号）{{end}}<input name="contact" aria-describedby="contact-help" maxlength="255" placeholder="{{if .EN}}Telegram: @username{{else}}微信：oak_test 或 QQ：12345678{{end}}"></label>
+<label>{{if .EN}}Email{{else}}电子邮箱{{end}}<input name="email" type="email" autocomplete="email" aria-describedby="contact-help contact-privacy" maxlength="255" placeholder="name@example.com"></label>
+<label>{{if .EN}}Other contact (platform and ID){{else}}其他联系方式（平台和账号）{{end}}<input name="contact" aria-describedby="contact-help contact-privacy" maxlength="255" placeholder="{{if .EN}}Telegram: @username{{else}}微信：oak_test 或 QQ：12345678{{end}}"></label>
 </div></fieldset>
 <fieldset>
 <legend><small>04</small>{{if .EN}}Attachments (optional){{else}}附件（选填）{{end}}</legend>

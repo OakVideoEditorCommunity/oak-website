@@ -795,3 +795,16 @@ func TestReportRequirements(t *testing.T) {
 		}
 	}
 }
+
+func TestReportNavigation(t *testing.T) {
+	h := site(t)
+	for _, base := range []string{"", "/zh", "/en"} {
+		for _, path := range []string{"/", "/download", "/announcements", "/bug-report", "/admin"} {
+			body := get(h, base+path).Body.String()
+			nav, _, _ := strings.Cut(body, "</nav>")
+			if !strings.Contains(nav, `href="`+base+`/bug-report"`) {
+				t.Errorf("missing feedback navigation on %s", base+path)
+			}
+		}
+	}
+}

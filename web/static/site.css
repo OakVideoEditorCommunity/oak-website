@@ -119,12 +119,13 @@ header {
 nav,
 .tools {
   font-size: 15px;
-  gap: clamp(20px, 2.6vw, 42px);
+  gap: clamp(16px, 2vw, 34px);
 }
 nav a,
 .tools > a {
   gap: 7px;
 }
+nav a[aria-current="page"] { color: var(--mint); }
 nav svg.icon {
   width: 14px;
 }
@@ -613,26 +614,6 @@ form button {
     font-size: 13px;
     height: 35px;
   }
-  #menu {
-    display: block;
-    font-size: 19px;
-  }
-  nav {
-    display: none;
-    position: absolute;
-    top: 66px;
-    right: 4%;
-    left: 4%;
-    z-index: 3;
-    background: #102123;
-    border: 1px solid var(--line);
-    padding: 20px;
-    border-radius: 12px;
-    gap: 20px;
-  }
-  nav.open {
-    display: grid;
-  }
   .hero {
     padding-top: 55px;
   }
@@ -1082,7 +1063,31 @@ body:has(.board)::before { filter: brightness(.48) saturate(.74); }
 #post-form button { max-width: 100%; }
 #close-post { color: var(--muted); }
 #post-preview { background: #0b1517; }
-@media (min-width:781px) and (max-width:1100px) {
+@media (max-width:950px) {
+  #menu {
+    display: block;
+    font-size: 19px;
+  }
+  nav {
+    display: none;
+    position: absolute;
+    top: var(--header-height);
+    max-height: calc(100dvh - var(--header-height));
+    overflow-y: auto;
+    right: 4%;
+    left: 4%;
+    z-index: 3;
+    background: #102123;
+    border: 1px solid var(--line);
+    padding: 20px;
+    border-radius: 12px;
+    gap: 20px;
+  }
+  nav.open {
+    display: grid;
+  }
+}
+@media (min-width:951px) and (max-width:1180px) {
   header { padding-inline: 2%; }
   nav, .tools { gap: 12px; font-size: 14px; }
   header .btn.small { padding-inline: 10px; }
