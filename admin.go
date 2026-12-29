@@ -170,6 +170,8 @@ func registerAdmin(m *http.ServeMux) {
 	m.HandleFunc("GET /api/admin/session", a.protect(func(w http.ResponseWriter, r *http.Request) { respond(w, object{"username": r.PathValue("actor")}) }))
 	m.HandleFunc("GET /api/admin/accounts", a.protect(a.accounts))
 	m.HandleFunc("POST /api/admin/accounts", a.protect(a.accounts))
+	m.HandleFunc("GET /api/admin/announcements", a.protect(manageAnnouncements))
+	m.HandleFunc("POST /api/admin/announcements", a.protect(manageAnnouncements))
 	m.HandleFunc("POST /api/admin/releases/sync", a.protect(syncNow))
 	m.HandleFunc("GET /api/admin/releases/sync/status", a.protect(syncStatus))
 	m.HandleFunc("GET /api/admin/bug-reports", a.protect(reports))
@@ -200,7 +202,11 @@ func adminRequest(w http.ResponseWriter, r *http.Request) bool {
 			http.Error(w, "missing request header", 403)
 			return false
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, 4096)
+		limit := int64(4096)
+		if r.URL.Path == "/api/admin/announcements" {
+			limit = 512 << 10
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 	}
 	return true
 }

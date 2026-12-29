@@ -80,7 +80,7 @@ func routes() http.Handler {
 	}
 	for _, base := range []string{"", "/en", "/zh"} {
 		m.Handle("GET "+base+"/downloads", http.RedirectHandler(base+"/download", http.StatusMovedPermanently))
-		for _, path := range []string{"/{$}", "/download", "/releases/{version}", "/features", "/admin", "/bug-report", "/docs", "/docs/{rest...}"} {
+		for _, path := range []string{"/{$}", "/download", "/releases/{version}", "/features", "/announcements", "/announcements/{post}", "/admin", "/bug-report", "/docs", "/docs/{rest...}"} {
 			m.HandleFunc("GET "+base+path, func(w http.ResponseWriter, r *http.Request) {
 				path := strings.TrimPrefix(r.URL.Path, base)
 				if strings.HasPrefix(path, "/docs") {
@@ -117,6 +117,30 @@ func routes() http.Handler {
 					canonPath = "/releases/" + url.PathEscape(current.Tag)
 					path = "/download"
 				}
+				var posts []announcement
+				postID := r.PathValue("post")
+				if path == "/" || path == "/download" || strings.HasPrefix(path, "/announcements") {
+					var err error
+					posts, err = readAnnouncements(false, postID, path == "/" || path == "/download")
+					if err != nil {
+						log.Print("announcements: ", err)
+						if strings.HasPrefix(path, "/announcements") {
+							http.Error(w, "announcements unavailable", 503)
+							return
+						}
+					}
+					if postID != "" {
+						if len(posts) == 0 {
+							http.NotFound(w, r)
+							return
+						}
+						path = "/announcements"
+					}
+					for i := range posts {
+						posts[i] = posts[i].Local(base == "/en")
+					}
+					w.Header().Set("Cache-Control", "no-cache")
+				}
 				alt := "/en"
 				siteURL := publicURL()
 				zhURL := siteURL + canonPath
@@ -128,9 +152,9 @@ func routes() http.Handler {
 				}
 				w.Header().Set("Content-Type", "text/html; charset=utf-8")
 				if err := pages.ExecuteTemplate(w, "index.html", object{
-					"DocsBase": docsBase,
-					"Shots":    []string{"Summit", "Forest", "Sunrise", "Glacier"},
-					"EN":       base == "/en", "Base": base, "Alt": alt + strings.TrimPrefix(r.URL.Path, base),
+					"Posts": posts, "PostID": postID, "DocsBase": docsBase,
+					"Shots": []string{"Summit", "Forest", "Sunrise", "Glacier"},
+					"EN":    base == "/en", "Base": base, "Alt": alt + strings.TrimPrefix(r.URL.Path, base),
 					"Path": path, "Release": current, "List": list,
 					"CanonicalURL": canonicalURL, "ZhURL": zhURL, "EnURL": enURL, "OGImage": siteURL + "/static/editor.png",
 					"Repo": editorRepoURL(), "ReleaseRepo": releaseRepoURL(),

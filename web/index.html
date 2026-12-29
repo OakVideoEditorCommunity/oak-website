@@ -4,7 +4,7 @@
 <!doctype html>
 <html lang="{{if .EN}}en{{else}}zh-CN{{end}}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}</title>
+<title>{{if eq .Path "/announcements"}}{{if .PostID}}{{(index .Posts 0).Title}}{{else if .EN}}Announcements{{else}}公告板{{end}} · {{else if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}</title>
 <meta name="theme-color" content="#081514">
 <meta name="description" content="{{if .EN}}Find quotes, compare frames and rough-cut interviews with Oak AI. Edit with local Whisper transcription, multitrack tools, OpenFX and OCIO.{{else}}用 Oak AI 查找采访原话、对比画面、完成粗剪和字幕，结合本地 Whisper 转写、多轨剪辑、OpenFX 与 OCIO 精修成片。{{end}}">
 {{if or (eq .Path "/admin") (eq .Path "/bug-report")}}<meta name="robots" content="noindex">{{else}}<link rel="canonical" href="{{.CanonicalURL}}">
@@ -14,17 +14,18 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Oak Video Editor">
 <meta property="og:url" content="{{.CanonicalURL}}">
-<meta property="og:title" content="{{if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}">
+<meta property="og:title" content="{{if eq .Path "/announcements"}}{{if .PostID}}{{(index .Posts 0).Title}}{{else if .EN}}Announcements{{else}}公告板{{end}} · {{else if eq .Path "/download"}}{{if .EN}}Download{{else}}下载{{end}}{{if .Release.Tag}} {{.Release.Tag}}{{end}} · {{end}}Oak Video Editor · {{if .EN}}Open-source video editing{{else}}开源视频剪辑软件{{end}}">
 <meta property="og:description" content="{{if .EN}}Find quotes, compare frames and rough-cut interviews with Oak AI. Edit with local Whisper transcription, multitrack tools, OpenFX and OCIO.{{else}}用 Oak AI 查找采访原话、对比画面、完成粗剪和字幕，结合本地 Whisper 转写、多轨剪辑、OpenFX 与 OCIO 精修成片。{{end}}">
 <meta property="og:image" content="{{.OGImage}}">
 <meta property="og:locale" content="{{if .EN}}en_US{{else}}zh_CN{{end}}">
 <meta name="twitter:card" content="summary_large_image">{{end}}
-<link rel="icon" href="/static/oak.svg?v=f902fff0"><link rel="stylesheet" href="/static/site.css?v=8"><script defer src="/static/site.js?v=7"></script></head>
+<link rel="icon" href="/static/oak.svg?v=f902fff0"><link rel="stylesheet" href="/static/site.css?v=9"><script defer src="/static/site.js?v=7"></script></head>
 <body>
 <header>{{template "brand" .}}
-<nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a class="ai-nav" href="{{.Base}}/#ai">{{if .EN}}AI editing{{else}}AI 剪辑{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a></nav>
+<nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a class="ai-nav" href="{{.Base}}/#ai">{{if .EN}}AI editing{{else}}AI 剪辑{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a><a href="{{.Base}}/announcements">{{if .EN}}News{{else}}公告{{end}}</a></nav>
 <div class="tools"><a href="{{.Alt}}">{{template "i" "globe"}}{{if .EN}}中文{{else}}EN{{end}}</a><a class="btn small" href="{{.Base}}/download">{{template "i" "download"}}{{if .EN}}Download{{else}}下载 Oak{{end}}</a><button id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false">{{template "i" "menu"}}</button></div></header>
 <main>
+{{if or (eq .Path "/") (eq .Path "/download")}}{{template "headline" .}}{{end}}
 {{if eq .Path "/"}}
 <section class="hero">
 {{if .Release.Tag}}<a class="badge" href="{{.Base}}/releases/{{.Release.Tag}}"><b></b>{{.Release.Tag}} <span></span>{{if .EN}}Release notes{{else}}查看更新{{end}}{{template "i" "chevron-right"}}</a>{{end}}
@@ -38,6 +39,7 @@
 <figcaption>{{if .EN}}Oak 0.6 · Desktop workspace{{else}}Oak 0.6 · 桌面实机截图{{end}} <a href="{{.DocsBase}}{{if .EN}}en/{{end}}">{{if .EN}}Try this exercise{{else}}跟着手册做出这段彩条{{end}} →</a></figcaption>
 </figure>
 {{template "intro" .}}
+{{else if eq .Path "/announcements"}}{{template "board" .}}
 {{else if eq .Path "/download"}}
 <section class="page"><h1>{{if .EN}}Download Oak{{else}}下载 Oak{{end}}</h1>
 <a class="wa-jump" href="#webadmin">{{if .EN}}Team server · Oak WebAdmin{{else}}团队服务器 · Oak WebAdmin{{end}} ↓</a>

@@ -11,6 +11,7 @@
   <div class="admin-line"><h1>Oak Admin</h1><span id="actor"></span><button class="btn small" id="logout">{{if .EN}}Sign out{{else}}退出登录{{end}}</button></div>
   <div id="sections">
     <button data-page="sync">{{template "git"}} {{if .EN}}Releases{{else}}版本同步{{end}}</button>
+    <button data-page="announcements">{{template "i" "send"}} {{if .EN}}News{{else}}公告{{end}}</button>
     <button data-page="feedback">{{template "i" "mail"}} {{if .EN}}Reports{{else}}用户反馈{{end}}</button>
     <button data-page="accounts">{{template "i" "users"}} {{if .EN}}Administrators{{else}}管理员{{end}}</button>
   </div>
@@ -25,6 +26,7 @@
     <progress max="1" value="0" aria-label="{{if .EN}}Release sync{{else}}同步进度{{end}}"></progress>
     <div id="sync-detail"></div>
   </section>
+  {{template "manage-posts" .}}
   <section id="feedback" class="panel" hidden>
     <div class="admin-line"><h2>{{if .EN}}Reports{{else}}用户反馈{{end}}</h2><button class="btn small" id="reload">{{if .EN}}Refresh{{else}}刷新{{end}}</button></div>
     <div class="results"></div>
@@ -44,5 +46,5 @@
 </div>
 <div id="notice" role="alert"></div>
 </section>
-<script src="/static/admin.js" defer></script>
+<script src="/static/admin.js?v=2" defer></script>
 {{end}}

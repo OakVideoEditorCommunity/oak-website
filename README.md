@@ -18,6 +18,13 @@ go run .
 
 不配置数据库即可运行。反馈写入 data/ 下按 UUID 分隔的私有目录，下载跳转 GitHub，统计来自 GitHub。启用 PostgreSQL 后，统计改用本站下载日志。管理页面 /admin 仅供管理员登录。go run 读取进程环境变量，不自动读取 .env。
 
+## 公告板
+
+- 读者可在 /announcements 和 /en/announcements 查看已发布公告。首页和下载页显示最新一条公告，点击标题可打开独立链接。没有已发布公告时不显示提示条。
+- 登录 /admin#announcements 后，新建公告或点击列表中的公告进行编辑。至少填写一种语言的标题和 Markdown 正文。缺少翻译时，两个站点都展示已有语言。
+- 预览和公开页面共用 Markdown 渲染器。保存草稿不会发布。编辑已发布的公告时，选择“更新公告”立即更新，选择“撤下并存为草稿”会取消公开。多人同时编辑时，请复制未保存的修改并重新打开最新版本。
+- 数据库模式使用 announcements 表，本地模式使用数据目录中的 announcements.json。公告日期使用北京时间。
+
 ## 管理员
 
 没有公众注册入口。先用服务器终端初始化首个管理员，密码从标准输入读取。请使用独立的强密码。以下命令适用于 Bash，Docker 部署时请在容器启动后将 go run . init-admin alice 换成 docker compose exec -T website oak init-admin alice。

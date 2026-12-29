@@ -18,6 +18,8 @@ function resetSession() {
   $(".results").replaceChildren();
   $("#people").replaceChildren();
   $("#sync-detail").textContent = "";
+  clearPost();
+  $("#post-list").replaceChildren();
   syncForm.reset();
   edit.reset();
   signin.reset();
@@ -98,13 +100,14 @@ function openPage(name) {
   clearTimeout(timer);
   timer = null;
   notice.textContent = "";
-  page = ["sync", "accounts", "feedback"].includes(name) ? name : "sync";
+  page = ["sync", "accounts", "feedback", "announcements"].includes(name) ? name : "sync";
   for (const button of document.querySelectorAll("[data-page]")) {
     const active = button.dataset.page === page;
     button.setAttribute("aria-pressed", String(active));
     $("#" + button.dataset.page).hidden = !active;
   }
   if (page === "sync") poll();
+  if (page === "announcements") loadPosts().catch(showError);
   if (page === "feedback") loadReports().catch(showError);
   if (page === "accounts") {
     editMode();
@@ -326,3 +329,108 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted) location.reload();
 });
 api("session").then(openDashboard).catch(showError);
+
+const postForm = $("#post-form"), composer = $("#composer"), preview = $("#post-preview");
+let post, english, dirty = false, previewID = 0;
+function clearPost() {
+  post = null;
+  dirty = false;
+  previewID++;
+  postForm.reset();
+  composer.hidden = preview.hidden = true;
+  $("#post-meta").textContent = "";
+  $("#post-preview h3").textContent = "";
+  $("#post-preview .notes").replaceChildren();
+}
+function switchLanguage(useEnglish) {
+  english = useEnglish;
+  $("#copy-zh").hidden = english;
+  $("#copy-en").hidden = !english;
+  $("#post-language").textContent = english ? "切换至中文" : "Switch to English";
+  preview.hidden = true;
+  previewID++;
+}
+function discard() {
+  return !dirty || confirm(t("放弃未保存的修改？", "Discard unsaved changes?"));
+}
+function editPost(item = {}) {
+  if (!discard()) return;
+  clearPost();
+  post = item;
+  composer.hidden = false;
+  for (const key of ["title","body","titleEN","bodyEN"]) {
+    postForm.elements[key].value = item[key] || "";
+  }
+  switchLanguage(en);
+  $("#post-meta").textContent = item.published ? t("已发布", "Published") : t("草稿", "Draft");
+  $("#draft-post").textContent = item.published ? t("撤下并存为草稿","Unpublish to draft") : t("保存草稿","Save draft");
+  $("#publish-post").textContent = item.published ? t("更新公告","Update live post") : t("发布公告","Publish");
+  composer.scrollIntoView({block:"start"});
+}
+async function loadPosts() {
+  const list = await api("announcements");
+  const rows = $("#post-list");
+  rows.replaceChildren();
+  if (!list.length) rows.textContent = t("还没有公告。","No announcements yet.");
+  for (const item of list) {
+    const row = document.createElement("button");
+    row.className = "post-row";
+    const state = document.createElement("span");
+    state.className = item.published ? "tag rec" : "tag arch";
+    state.textContent = item.published ? t("已发布","Live") : t("草稿","Draft");
+    const title = document.createElement("strong");
+    title.textContent = (en && item.titleEN) || item.title || item.titleEN;
+    const meta = document.createElement("small");
+    meta.textContent = item.editor + " · " + new Date(item.updated).toLocaleDateString();
+    row.append(state,title,meta);
+    row.onclick = () => editPost(item);
+    rows.append(row);
+  }
+}
+$("#new-post").onclick = () => editPost();
+$("#close-post").onclick = () => { if (discard()) clearPost(); };
+$("#post-language").onclick = () => switchLanguage(!english);
+postForm.oninput = () => { dirty = true; preview.hidden = true; previewID++; };
+window.addEventListener("beforeunload", (event) => {
+  if (dirty) { event.preventDefault(); event.returnValue = ""; }
+});
+$("#preview-post").onclick = async () => {
+  const id = ++previewID;
+  const values = Object.fromEntries(new FormData(postForm));
+  const suffix = english ? "EN" : "";
+  try {
+    const result = await api("announcements", {action:"preview",body:values["body"+suffix]});
+    if (id !== previewID) return;
+    $("#post-preview h3").textContent = values["title"+suffix];
+    // Only render HTML returned by the same Goldmark renderer as the public page.
+    $("#post-preview .notes").innerHTML = result.html;
+    preview.hidden = false;
+    preview.scrollIntoView({block:"nearest"});
+  } catch (error) { showError(error); }
+};
+postForm.onsubmit = async (event) => {
+  event.preventDefault();
+  const action = event.submitter?.value;
+  if (!action || !post) return;
+  const values = Object.fromEntries(new FormData(postForm));
+  const zh = !!values.title.trim(), enCopy = !!values.titleEN.trim();
+  if ((!zh && !enCopy) || zh !== !!values.body.trim() || enCopy !== !!values.bodyEN.trim()) {
+    notice.textContent = t("请为每种使用的语言填写标题和正文。","Each language used needs both a title and text.");
+    return;
+  }
+  if (action === "publish" && !confirm(t("立即公开这条公告？","Make this announcement public now?"))) return;
+  if (action === "draft" && post.published && !confirm(t("撤下这条公告并保存为草稿？","Remove this post from public view and save as a draft?"))) return;
+  const controls = $("#announcements").querySelectorAll("input, textarea, button");
+  controls.forEach(el => el.disabled = true);
+  try {
+    await api("announcements",{...values,action,id:post.id,revision:post.revision});
+    clearPost();
+    notice.textContent = action === "publish" ? t("公告已发布。","Published.") : t("草稿已保存。","Draft saved.");
+    await loadPosts();
+  } catch (error) {
+    if (error.message.trim() === "conflict") {
+      notice.textContent = t("其他管理员已修改这条公告。请复制你的修改，再从列表打开最新版本。","Another admin updated this post. Copy your changes and reopen the latest version.");
+      await loadPosts().catch(showError);
+    } else showError(error);
+  } finally { controls.forEach(el => el.disabled = false); }
+};

@@ -586,6 +586,7 @@ func TestPostgres(t *testing.T) {
 	}
 	checkReports(t, h)
 	checkAccounts(t, h)
+	checkAnnouncements(t, h)
 }
 
 func TestDocs(t *testing.T) {

@@ -1,0 +1,59 @@
+{{define "headline"}}{{if .Posts}}
+<aside class="bulletin">
+  <a class="board-link" href="{{.Base}}/announcements">{{if .EN}}News{{else}}公告{{end}}</a>
+  {{with index .Posts 0}}<a class="headline" href="{{$.Base}}/announcements/{{.ID}}"><span>{{.Title}}</span><time>{{.Date}}</time>{{template "i" "chevron-right"}}</a>{{end}}
+</aside>
+{{end}}{{end}}
+
+{{define "board"}}
+<section class="page board">
+{{if .PostID}}
+<a class="board-link" href="{{.Base}}/announcements">← {{if .EN}}All announcements{{else}}全部公告{{end}}</a>
+{{with index .Posts 0}}
+<article><h1>{{.Title}}</h1><time>{{.Date}}</time><div class="notes">{{markdown .Body}}</div></article>
+{{end}}
+{{else}}
+<small>OAK / NEWS</small>
+<h1>{{if .EN}}Announcements{{else}}公告板{{end}}</h1>
+{{range .Posts}}
+<a class="post-row" href="{{$.Base}}/announcements/{{.ID}}"><time>{{.Date}}</time><strong>{{.Title}}</strong>{{template "i" "chevron-right"}}</a>
+{{else}}
+<div class="panel empty-state"><h3>{{if .EN}}No announcements yet{{else}}暂无公告{{end}}</h3>
+<p>{{if .EN}}Service notices and corrections will appear here. For changes to Oak, read the release notes.{{else}}网站服务通知和问题更正会发布在这里。想了解软件更新内容，可查看版本说明。{{end}}</p>
+<a class="board-link" href="{{.Base}}/download">{{if .EN}}Downloads and release notes{{else}}下载与版本说明{{end}} →</a></div>
+{{end}}
+{{end}}
+</section>
+{{end}}
+
+{{define "manage-posts"}}
+<section class="panel" id="announcements" hidden>
+<div class="admin-line"><h2>{{if .EN}}Announcements{{else}}公告管理{{end}}</h2>
+<button id="new-post" class="btn small">＋ {{if .EN}}New announcement{{else}}新建公告{{end}}</button></div>
+<div id="post-list"></div>
+<div id="composer" hidden>
+<div class="admin-line">
+  <button type="button" class="btn small" id="post-language">English</button>
+  <span id="post-meta"></span>
+</div>
+<p>{{if .EN}}Write in one or both languages. If only one is provided, both sites show it.{{else}}可填写一种或两种语言。只填写一种时，中英文网站都会展示该版本。{{end}}</p>
+<form id="post-form">
+  <div id="copy-zh" lang="zh-CN">
+    <label>中文标题<input name="title" maxlength="160"></label>
+    <label>中文正文 · Markdown<textarea maxlength="30000" rows="12" name="body" placeholder="## 发生了什么&#10;&#10;说明影响范围、处理进展和建议操作。"></textarea></label>
+  </div>
+  <div id="copy-en" lang="en" hidden>
+    <label>English title<input name="titleEN" maxlength="160"></label>
+    <label>English text · Markdown<textarea maxlength="30000" rows="12" name="bodyEN" placeholder="## What happened&#10;&#10;Describe the impact, current status and recommended steps."></textarea></label>
+  </div>
+  <div class="admin-line">
+    <button type="button" class="btn small" id="preview-post">{{if .EN}}Preview{{else}}预览{{end}}</button>
+    <button type="submit" class="btn small" value="draft" id="draft-post"></button>
+    <button type="submit" class="btn primary small" value="publish" id="publish-post"></button>
+    <button type="button" id="close-post">{{if .EN}}Close{{else}}关闭{{end}}</button>
+  </div>
+</form>
+<article id="post-preview" hidden><h3></h3><div class="notes"></div></article>
+</div>
+</section>
+{{end}}

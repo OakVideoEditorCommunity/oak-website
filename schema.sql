@@ -24,3 +24,14 @@ CREATE TABLE IF NOT EXISTS site_admins (
  disabled boolean NOT NULL DEFAULT false,
  revision bigint NOT NULL DEFAULT 1
 );
+
+CREATE TABLE IF NOT EXISTS announcements (
+ id uuid PRIMARY KEY,
+ title text NOT NULL, body text NOT NULL,
+ title_en text NOT NULL, body_en text NOT NULL,
+ published_at timestamptz,
+ updated_at timestamptz NOT NULL,
+ editor text NOT NULL,
+ revision bigint NOT NULL
+);
+CREATE INDEX IF NOT EXISTS announcement_dates ON announcements(published_at DESC);
