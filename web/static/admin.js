@@ -232,8 +232,16 @@ async function loadReports() {
       summary,
       [
         new Date(report.created_at).toLocaleString(),
-        report.email,
-        report.content,
+        "ID · " + report.id,
+        report.email && t("邮箱 · ", "Email · ") + report.email,
+        report.contact && t("其他联系方式 · ", "Contact · ") + report.contact,
+        report.os && t("操作系统 · ", "OS · ") + report.os,
+        report.cpu && "CPU · " + report.cpu,
+        report.gpu && "GPU · " + report.gpu,
+        report.ram && t("内存 · ", "RAM · ") + report.ram + " GB",
+        report.steps && t("\n复现步骤\n", "\nSteps to reproduce\n") + report.steps,
+        report.expected && t("\n预期结果\n", "\nExpected result\n") + report.expected,
+        report.steps ? t("\n实际表现\n", "\nActual result\n") + report.content : report.content,
       ]
         .filter(Boolean)
         .join("\n"),

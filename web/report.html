@@ -1,0 +1,42 @@
+{{define "report"}}
+<section class="page report-page">
+<h1>{{if .EN}}Report a bug{{else}}反馈问题{{end}}</h1>
+<p>{{if .EN}}Tell us how to reproduce the issue on your setup. All sections are required except attachments.{{else}}请说明在哪台设备上、怎样操作可以重现问题。除附件外，各部分均需填写。{{end}}</p>
+<form id="report" class="panel" method="post" action="/api/v1/bug-reports" enctype="multipart/form-data">
+<fieldset>
+<legend><small>01</small>{{if .EN}}What happened?{{else}}问题详情{{end}}</legend>
+
+<label>{{if .EN}}Title{{else}}问题标题{{end}}<input name="title" required minlength="2" maxlength="255" placeholder="{{if .EN}}4K playback stutters after adding a transition{{else}}4K 视频添加转场后卡顿{{end}}"></label>
+<label>{{if .EN}}Steps to reproduce (at least 5 characters){{else}}复现步骤（至少 5 个字）{{end}}<textarea name="steps" required rows="4" minlength="5" maxlength="65536" placeholder="{{if .EN}}1. Import two 4K 60 fps HEVC clips.&#10;2. Add a cross dissolve between them.&#10;3. Start playback just before the transition.{{else}}1. 导入两段 4K 60 帧的 HEVC 素材。&#10;2. 在两段素材之间添加交叉溶解。&#10;3. 从转场前两秒开始播放。{{end}}"></textarea></label>
+<label>{{if .EN}}Expected result{{else}}预期结果{{end}}<textarea name="expected" required rows="2" minlength="1" maxlength="65536" placeholder="{{if .EN}}The transition plays smoothly and audio stays in sync.{{else}}转场播放流畅，声音和画面同步。{{end}}"></textarea></label>
+<label>{{if .EN}}Actual result (at least 6 characters){{else}}实际表现（至少 6 个字）{{end}}<textarea name="content" required rows="3" minlength="6" maxlength="65536" placeholder="{{if .EN}}The picture freezes for two seconds during every transition. Audio keeps playing.{{else}}每次播放到转场时画面都会停住约两秒，声音仍在继续。{{end}}"></textarea></label>
+</fieldset>
+<fieldset>
+<legend><small>02</small>{{if .EN}}Oak and your computer{{else}}软件版本与硬件配置{{end}}</legend>
+<p>{{if .EN}}Find the installed version in Help → About Oak. For integrated graphics, enter the chip model.{{else}}请在「帮助 → 关于 Oak」确认实际使用的版本。使用集成显卡时可填写对应芯片型号。{{end}}</p>
+<div class="report-grid">
+<label>{{if .EN}}Oak version or commit ID{{else}}Oak 版本号或提交哈希{{end}}<input name="version" required list="oak-versions" maxlength="255" placeholder="{{.Release.Tag}}"></label>
+<datalist id="oak-versions">{{range .List}}<option value="{{.Tag}}"></option>{{end}}</datalist>
+<label>{{if .EN}}Operating system and version{{else}}操作系统及版本{{end}}<input name="os" required minlength="2" maxlength="255" placeholder="Windows 11 24H2 / Fedora 43"></label>
+<label>{{if .EN}}CPU or chip{{else}}处理器或芯片{{end}}<input name="cpu" required minlength="2" maxlength="255" placeholder="Intel Core i7-13700 / Apple M3"></label>
+<label>{{if .EN}}Graphics processor{{else}}显卡型号{{end}}<input name="gpu" required minlength="2" maxlength="255" placeholder="NVIDIA RTX 4060 / Apple M3"></label>
+<label>{{if .EN}}Memory (GB){{else}}内存容量（GB）{{end}}<input name="ram" required type="number" min="0.1" max="1048576" step="any" maxlength="255" placeholder="16"></label>
+</div></fieldset>
+<fieldset>
+<legend><small>03</small>{{if .EN}}How can we reach you?{{else}}联系方式{{end}}</legend>
+<p id="contact-help">{{if .EN}}Provide an email address or a platform and account ID. Only site administrators can view these details to follow up.{{else}}电子邮箱与其他联系方式至少填一项。仅网站管理员可查看，用于跟进问题。{{end}}</p>
+<div class="report-grid">
+<label>{{if .EN}}Email{{else}}电子邮箱{{end}}<input name="email" type="email" autocomplete="email" aria-describedby="contact-help" maxlength="255" placeholder="name@example.com"></label>
+<label>{{if .EN}}Other contact (platform and ID){{else}}其他联系方式（平台和账号）{{end}}<input name="contact" aria-describedby="contact-help" maxlength="255" placeholder="{{if .EN}}Telegram: @username{{else}}微信：oak_test 或 QQ：12345678{{end}}"></label>
+</div></fieldset>
+<fieldset>
+<legend><small>04</small>{{if .EN}}Attachments (optional){{else}}附件（选填）{{end}}</legend>
+<p>{{if .EN}}Up to 10 MiB per file. Remove personal information from screenshots and logs.{{else}}每个文件不超过 10 MiB，请先移除截图和日志中的个人信息。{{end}}</p>
+<div class="report-grid">
+<label>{{if .EN}}Screenshot{{else}}截图{{end}}<input type="file" name="screenshot" accept="image/*"></label>
+<label>{{if .EN}}Log{{else}}日志{{end}}<input type="file" name="log"></label>
+</div></fieldset>
+<button class="btn primary">{{if .EN}}Submit report{{else}}提交反馈{{end}}</button>
+<output role="status"></output>
+</form></section>
+{{end}}

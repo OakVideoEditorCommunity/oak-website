@@ -288,8 +288,10 @@ func checkReports(t *testing.T, h http.Handler) {
 		var body bytes.Buffer
 		form := multipart.NewWriter(&body)
 		form.WriteField("title", "test issue")
-		form.WriteField("version", "alpha")
-		form.WriteField("content", "steps")
+		form.WriteField("version", "v0.6.2")
+		writeEnvironment(form)
+		form.WriteField("contact", "Telegram: @oak_test")
+		form.WriteField("content", "Playback stalls for 2 seconds")
 		f, _ := form.CreateFormFile(kind, "example.txt")
 		f.Write([]byte("sample log"))
 		form.Close()
@@ -318,13 +320,19 @@ func checkReports(t *testing.T, h http.Handler) {
 		req.AddCookie(adminCookie(t, h))
 		w = httptest.NewRecorder()
 		h.ServeHTTP(w, req)
-		if !strings.Contains(w.Body.String(), res.ID) {
+		if !strings.Contains(w.Body.String(), res.ID) || !strings.Contains(w.Body.String(), "Telegram: @oak_test") || !strings.Contains(w.Body.String(), "RTX 4060") {
 			t.Fatal(w.Body)
 		}
 	}
 }
 
 func TestReports(t *testing.T) { checkReports(t, site(t)) }
+
+func writeEnvironment(form *multipart.Writer) {
+	for k, v := range map[string]string{"os": "Windows 11", "cpu": "Ryzen 5600", "gpu": "RTX 4060", "ram": "16", "steps": "Play a 4K video", "expected": "Smooth playback"} {
+		form.WriteField(k, v)
+	}
+}
 
 func postReport(t *testing.T, h http.Handler, title, version, content, email, logName string) *httptest.ResponseRecorder {
 	t.Helper()
@@ -333,6 +341,7 @@ func postReport(t *testing.T, h http.Handler, title, version, content, email, lo
 	form.WriteField("title", title)
 	form.WriteField("version", version)
 	form.WriteField("content", content)
+	writeEnvironment(form)
 	if email != "" {
 		form.WriteField("email", email)
 	}
@@ -350,20 +359,20 @@ func postReport(t *testing.T, h http.Handler, title, version, content, email, lo
 
 func TestReportValidationAndSorting(t *testing.T) {
 	h := site(t)
-	if w := postReport(t, h, strings.Repeat("a", 256), "0.5.2", "steps", "", ""); w.Code != 400 {
+	if w := postReport(t, h, strings.Repeat("a", 256), "0.5.2", "playback freezes", "test@example.org", ""); w.Code != 400 {
 		t.Errorf("long title: got %d", w.Code)
 	}
-	if w := postReport(t, h, "ok", strings.Repeat("a", 256), "steps", "", ""); w.Code != 400 {
+	if w := postReport(t, h, "ok", strings.Repeat("a", 256), "playback freezes", "test@example.org", ""); w.Code != 400 {
 		t.Errorf("long version: got %d", w.Code)
 	}
-	if w := postReport(t, h, "ok", "0.5.2", "steps", strings.Repeat("a", 250)+"@example.com", ""); w.Code != 400 {
+	if w := postReport(t, h, "ok", "0.5.2", "playback freezes", strings.Repeat("a", 250)+"@example.com", ""); w.Code != 400 {
 		t.Errorf("long email: got %d", w.Code)
 	}
 	if sanitizeFilename(`..\..\evil.log`, "log") != "evil.log" || sanitizeFilename("", "log") != "log" {
 		t.Error("sanitizeFilename")
 	}
 
-	w1 := postReport(t, h, strings.Repeat("中", 255), "0.5.2", "older", "", strings.Repeat("x", 300)+".log")
+	w1 := postReport(t, h, strings.Repeat("中", 255), "0.5.2", "older issue", "test@example.org", strings.Repeat("x", 300)+".log")
 	if w1.Code != 201 {
 		t.Fatalf("first valid report: %d %s", w1.Code, w1.Body.String())
 	}
@@ -372,7 +381,7 @@ func TestReportValidationAndSorting(t *testing.T) {
 		t.Fatal(err)
 	}
 	time.Sleep(10 * time.Millisecond)
-	w2 := postReport(t, h, "newer report", strings.Repeat("版", 100), "newer", "", "")
+	w2 := postReport(t, h, "newer report", "v0.6.2", "newer issue", "test@example.org", "")
 	if w2.Code != 201 {
 		t.Fatalf("second valid report: %d %s", w2.Code, w2.Body.String())
 	}
@@ -752,5 +761,37 @@ func TestMirrorReplacement(t *testing.T) {
 	a.Digest = "sha256:" + strings.Repeat("b", 64)
 	if !staleMirror("v2", a, key, time.Now()) || mirrorKey("v2", a) == key {
 		t.Fatal("same-size replacement reused its previous mirror")
+	}
+}
+
+func TestReportRequirements(t *testing.T) {
+	h := site(t)
+	for _, tc := range []struct{ field, value string }{
+		{"email", " "}, {"email", "bad-address"}, {"email", "invalid@localhost"}, {"contact", "none"},
+		{"version", "latest"}, {"version", "不知道"}, {"os", " "}, {"cpu", ""}, {"gpu", ""}, {"ram", "0"}, {"ram", "NaN"},
+		{"steps", "卡"}, {"expected", " "}, {"content", "播放不正常"},
+	} {
+		t.Run(tc.field+"-"+tc.value, func(t *testing.T) {
+			var body bytes.Buffer
+			form := multipart.NewWriter(&body)
+			fields := map[string]string{"title": "播放卡顿", "version": "v0.6.2", "os": "Fedora 43", "cpu": "Ryzen 5", "gpu": "RTX 4060", "ram": "16", "steps": "打开时间线并播放", "expected": "播放流畅", "content": "播放三秒后画面停止", "email": "user@example.com"}
+			fields[tc.field] = tc.value
+			for key, value := range fields {
+				form.WriteField(key, value)
+			}
+			form.Close()
+			req := httptest.NewRequest("POST", "/api/v1/bug-reports", &body)
+			req.Header.Set("Content-Type", form.FormDataContentType())
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, req)
+			if w.Code != 400 {
+				t.Fatalf("got %d %s", w.Code, w.Body)
+			}
+		})
+	}
+	for _, s := range []string{"微信：oak_test", "QQ: 12345678", "Telegram @oak_test"} {
+		if !otherContact.MatchString(s) {
+			t.Errorf("rejected contact %q", s)
+		}
 	}
 }

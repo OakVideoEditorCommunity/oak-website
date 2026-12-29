@@ -158,10 +158,31 @@ if (packages.length) {
 }
 
 const reportForm = $("#report");
-if (reportForm)
+if (reportForm) {
+  const fields = reportForm.elements;
+  const missing = en ? "Enter an email or another way to reach you." : "请填写电子邮箱或其他联系方式。";
+  const hints = {
+    version: en ? "Enter a version such as 0.6.2 or a commit hash." : "请填写版本号（如 0.6.2）或提交哈希。",
+    email: en ? "Enter a valid email address." : "请填写有效的电子邮箱。",
+    contact: en ? "Include the platform and account, e.g. Telegram: @username." : "请填写平台和账号，例如 QQ：12345678。",
+    content: en ? "Describe the symptoms in at least 6 characters." : "请用至少 6 个字描述具体表现。",
+    steps: en ? "Describe the steps in at least 5 characters." : "请用至少 5 个字描述复现步骤。",
+  };
+  const checkContact = () => {
+    fields.email.setCustomValidity(!fields.email.value.trim() && !fields.contact.value.trim() ? missing : "");
+    fields.contact.setCustomValidity("");
+  };
+  reportForm.addEventListener("input", ({target}) => {
+    target.setCustomValidity("");
+    if (target === fields.email || target === fields.contact) checkContact();
+  });
   reportForm.onsubmit = async (event) => {
     event.preventDefault();
     const output = $("#report output");
+    output.textContent = "";
+    output.classList.remove("error");
+    checkContact();
+    if (!reportForm.reportValidity()) return;
     output.textContent = "…";
     const submit = $("#report button");
     submit.disabled = true;
@@ -170,14 +191,31 @@ if (reportForm)
         method: "POST",
         body: new FormData(reportForm),
       });
-      if (!response.ok) throw new Error(await response.text());
+      if (!response.ok) {
+        const message = (await response.text()).trim();
+        const name = message.startsWith("invalid ") ? message.slice(8) : "";
+        const field = fields.namedItem(name);
+        if (field) {
+          output.textContent = "";
+          field.setCustomValidity(hints[name] || (en ? "Check this field." : "请检查此项，不能只填写空格。"));
+          field.reportValidity();
+          return;
+        }
+        if (response.status === 413 || message.includes("too large"))
+          throw new Error(en ? "Each file must be at most 10 MiB." : "每个附件不能超过 10 MiB。");
+        if (message === "invalid image")
+          throw new Error(en ? "Select a valid image." : "请上传有效的截图文件。");
+        throw new Error(en ? "Could not submit. Try again later." : "提交失败，请稍后重试。");
+      }
       const result = await response.json();
       reportForm.reset();
       output.textContent =
         (en ? "Report received · " : "反馈已收到 · ") + result.id;
     } catch (error) {
+      output.classList.add("error");
       output.textContent = error.message;
     } finally {
       submit.disabled = false;
     }
   };
+}

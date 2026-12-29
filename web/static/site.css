@@ -1099,3 +1099,19 @@ body:has(.board)::before { filter: brightness(.48) saturate(.74); }
   #post-list small { grid-column: 1; }
   #post-preview { padding: 14px; }
 }
+
+#report fieldset { border: 0; margin: 0; min-width: 0; padding: 0 0 14px; }
+#report legend { font-size: 21px; font-weight: 650; margin-bottom: 14px; padding: 0; }
+#report legend small { font: 14px ui-monospace, monospace; margin-right: 12px; }
+#report p { font-size: 15px; color: var(--muted); line-height: 1.65; margin: 0 0 14px; }
+.report-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); column-gap: 18px; }
+#report label { display: block; min-width: 0; }
+#report textarea { resize: vertical; }
+#report input::placeholder, #report textarea::placeholder { color: #819496; }
+#report output { color: var(--mint); }
+#report output:empty { display: none; }
+#report output.error { color: #ffbcac; }
+@media (max-width: 680px) {
+  .report-grid { grid-template-columns: 1fr; }
+  #report textarea[name="steps"] { min-height: 12em; }
+}

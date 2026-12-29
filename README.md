@@ -79,7 +79,7 @@ Compose 启动 website 和 PostgreSQL 16。宿主机的 3000 与 8081 均映射�
 - /download、/downloads 和 /releases/{tag} 提供安装包和说明。/docs 及子路径跳转至独立文档站。
 - GET /api/v1/health、/api/v1/releases、/api/v1/releases/latest、/api/v1/releases/{id} 和 /api/v1/stats/downloads 提供健康状态、版本与计数。
 - GET /api/v1/releases/{id}/download 支持 asset_id 或 platform 与 arch，优先使用已镜像文件。GET /api/v1/update/latest 优先返回稳定版，没有时回退到预览版。
-- POST /api/v1/bug-reports 接受 multipart 表单，必填 title、version、content，可选 email、screenshot、log，每个附件不超过 10 MiB。GET /api/admin/bug-reports 返回反馈列表。
+- POST /api/v1/bug-reports 接受 multipart 表单，必填 title、version（版本号或提交哈希）、os、cpu、gpu、ram（GB）、steps、expected、content（实际表现）。email 和 contact（平台与账号，例如 Telegram: @example）至少填写一项。可选 screenshot 和 log，每个附件不超过 10 MiB。GET /api/admin/bug-reports 供登录管理员查看完整反馈。SMTP 通知仅包含报告编号、版本和后台入口，不转发联系方式、报告正文或附件。
 - GET /api/v1/docs、/api/v1/docs/versions 和 /api/v1/docs/{version}/{lang}/{slug} 读取本地文档，版本可省略。
 - 管理接口使用 HttpOnly 会话 Cookie，POST 还需 X-Oak-Request 请求头，值为 admin。POST /api/admin/releases/sync 接受空对象或包含 tag 的 JSON，GET /api/admin/releases/sync/status 查看结果。
 

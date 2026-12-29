@@ -12,10 +12,13 @@ import (
 	"mime"
 	"net"
 	"net/http"
+	"net/mail"
 	"net/smtp"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -54,6 +57,70 @@ func parseReportTime(v any) time.Time {
 	return t
 }
 
+var reportVersion = regexp.MustCompile(`(?i)^(?:oak(?: video editor)? +)?(?:v?[0-9]+\.[0-9]+(?:\.[0-9]+)*(?:[-+ .][a-z0-9_.+ -]+)?|[a-f0-9]{7,40})$`)
+var otherContact = regexp.MustCompile(`^[^\s:：]{1,40}[\s:：]+[^\s:：]{2,}.*$`)
+
+func validEmail(value string) bool {
+	addr, err := mail.ParseAddress(value)
+	if err != nil || addr.Address != value {
+		return false
+	}
+	_, host, _ := strings.Cut(value, "@")
+	return strings.Contains(host, ".")
+}
+
+func reportFields(r *http.Request) (object, string) {
+	data := object{}
+	for _, name := range []string{"title", "version", "os", "cpu", "gpu", "ram", "steps", "expected", "content", "email", "contact"} {
+		v := strings.TrimSpace(r.PostFormValue(name))
+		n := utf8.RuneCountInString(v)
+		if !utf8.ValidString(v) || strings.ContainsRune(v, 0) {
+			return nil, name
+		}
+		if name == "steps" || name == "content" || name == "expected" {
+			if len(v) > 65536 || n == 0 {
+				return nil, name
+			}
+		} else if n > 255 || strings.ContainsAny(v, "\r\n") {
+			return nil, name
+		}
+		switch name {
+		case "email":
+			if v != "" && !validEmail(v) {
+				return nil, name
+			}
+		case "contact":
+			if (v == "" && data["email"] == "") || (v != "" && !otherContact.MatchString(v)) {
+				return nil, name
+			}
+		case "version":
+			if !reportVersion.MatchString(v) {
+				return nil, name
+			}
+			name = "app_version"
+		case "ram":
+			gb, err := strconv.ParseFloat(v, 64)
+			if err != nil || !(gb > 0 && gb <= 1048576) {
+				return nil, name
+			}
+		case "steps":
+			if n < 5 {
+				return nil, name
+			}
+		case "content":
+			if n < 6 {
+				return nil, name
+			}
+		default:
+			if n < 2 {
+				return nil, name
+			}
+		}
+		data[name] = v
+	}
+	return data, ""
+}
+
 func submit(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 21<<20)
 	if r.ParseMultipartForm(2<<20) != nil {
@@ -61,23 +128,13 @@ func submit(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer r.MultipartForm.RemoveAll()
-	id := uuid.NewString()
-	data := object{"id": id, "created_at": time.Now().UTC()}
-	for _, name := range []string{"title", "version", "content", "email"} {
-		v := strings.TrimSpace(r.PostFormValue(name))
-		tooLong := utf8.RuneCountInString(v) > 255
-		if name == "content" {
-			tooLong = len(v) > 65536
-		}
-		if tooLong || v == "" && name != "email" {
-			http.Error(w, "invalid "+name, 400)
-			return
-		}
-		if name == "version" {
-			name = "app_version"
-		}
-		data[name] = v
+	data, field := reportFields(r)
+	if field != "" {
+		http.Error(w, "invalid "+field, 400)
+		return
 	}
+	id := uuid.NewString()
+	data["id"], data["created_at"] = id, time.Now().UTC()
 	dir := filepath.Join(directory(), id)
 	committed := false
 	defer func() {
@@ -144,7 +201,8 @@ func submit(w http.ResponseWriter, r *http.Request) {
 		raw, _ := json.Marshal(data)
 		err = os.WriteFile(filepath.Join(dir, "report.json"), raw, 0600)
 	} else {
-		_, err = db.ExecContext(r.Context(), `INSERT INTO bug_reports(id,title,app_version,content,email,screenshot_key,screenshot_filename,log_key,log_filename) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`, id, data["title"], data["app_version"], data["content"], data["email"], data["screenshot_key"], data["screenshot_filename"], data["log_key"], data["log_filename"])
+		_, err = db.ExecContext(r.Context(), `INSERT INTO bug_reports(id,title,app_version,content,email,screenshot_key,screenshot_filename,log_key,log_filename,
+ contact,os,cpu,gpu,ram,steps,expected) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`, id, data["title"], data["app_version"], data["content"], data["email"], data["screenshot_key"], data["screenshot_filename"], data["log_key"], data["log_filename"], data["contact"], data["os"], data["cpu"], data["gpu"], data["ram"], data["steps"], data["expected"])
 	}
 	if err != nil {
 		http.Error(w, "save failed", 503)
@@ -282,11 +340,7 @@ func notify(item object) error {
 	if err != nil {
 		return err
 	}
-	fmt.Fprintf(writer, "From: %s\r\nTo: %s\r\nSubject: Oak report %s\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n%s (%s)\r\n%s\r\n%s\r\n", from, to, item["id"], item["title"], item["app_version"], item["email"], item["content"])
-	for _, k := range []string{"screenshot", "log"} {
-		if item[k+"_key"] != nil {
-			fmt.Fprintf(writer, "%s/api/v1/bug-reports/%s/files/%s\r\n", env("SERVER__PUBLIC_URL", ""), item["id"], k)
-		}
-	}
+	// Notification recipients may be a mailing list. Keep personal details in the admin console.
+	fmt.Fprintf(writer, "From: %s\r\nTo: %s\r\nSubject: Oak report %s\r\nContent-Type: text/plain; charset=utf-8\r\n\r\nOak %s\r\n%s/admin#feedback\r\n", from, to, item["id"], item["app_version"], publicURL())
 	return writer.Close()
 }

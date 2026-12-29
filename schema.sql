@@ -35,3 +35,13 @@ CREATE TABLE IF NOT EXISTS announcements (
  revision bigint NOT NULL
 );
 CREATE INDEX IF NOT EXISTS announcement_dates ON announcements(published_at DESC);
+
+-- Older reports predate structured environment and contact details.
+ALTER TABLE bug_reports
+ ADD COLUMN IF NOT EXISTS contact text,
+ ADD COLUMN IF NOT EXISTS os text,
+ ADD COLUMN IF NOT EXISTS cpu text,
+ ADD COLUMN IF NOT EXISTS gpu text,
+ ADD COLUMN IF NOT EXISTS ram text,
+ ADD COLUMN IF NOT EXISTS steps text,
+ ADD COLUMN IF NOT EXISTS expected text;
