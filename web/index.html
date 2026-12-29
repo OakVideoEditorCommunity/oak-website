@@ -1,6 +1,6 @@
 {{define "i"}}<svg aria-hidden="true" class="icon"><use href="/static/icons.svg#{{.}}"/></svg>{{end}}
 {{define "git"}}<svg aria-hidden="true" class="icon" style="fill:currentColor;stroke:none" viewBox="0 0 24 24"><path d="M12 .7a11.6 11.6 0 0 0-3.67 22.6c.58.11.79-.25.79-.56v-2.16c-3.23.7-3.91-1.38-3.91-1.38-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.71.08-.71 1.16.08 1.78 1.2 1.78 1.2 1.04 1.78 2.72 1.26 3.39.96.1-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.3 1.2-3.12-.12-.3-.52-1.48.12-3.08 0 0 .98-.31 3.19 1.19a11.2 11.2 0 0 1 5.81 0c2.22-1.5 3.19-1.19 3.19-1.19.64 1.6.24 2.78.12 3.08.75.82 1.2 1.85 1.2 3.12 0 4.45-2.72 5.43-5.3 5.72.42.36.79 1.07.79 2.16v3.19c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></svg>{{end}}
-{{define "brand"}}<a class="brand" href="{{.Base}}/"><img width="50" height="50" src="/static/oak.svg" alt="">Oak</a>{{end}}
+{{define "brand"}}<a class="brand" href="{{.Base}}/"><img width="40" height="40" src="/static/oak.svg?v=f902fff0" alt="">Oak</a>{{end}}
 <!doctype html>
 <html lang="{{if .EN}}en{{else}}zh-CN{{end}}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,7 +19,7 @@
 <meta property="og:image" content="{{.OGImage}}">
 <meta property="og:locale" content="{{if .EN}}en_US{{else}}zh_CN{{end}}">
 <meta name="twitter:card" content="summary_large_image">{{end}}
-<link rel="icon" href="/static/oak.svg"><link rel="stylesheet" href="/static/site.css?v=6"><script defer src="/static/site.js?v=7"></script></head>
+<link rel="icon" href="/static/oak.svg?v=f902fff0"><link rel="stylesheet" href="/static/site.css?v=7"><script defer src="/static/site.js?v=7"></script></head>
 <body>
 <header>{{template "brand" .}}
 <nav id="nav"><a href="{{.Base}}/#about">{{if .EN}}Overview{{else}}项目介绍{{end}}</a><a href="{{.Base}}/#features">{{if .EN}}Features{{else}}功能特性{{end}}</a><a class="ai-nav" href="{{.Base}}/#ai">{{if .EN}}AI editing{{else}}AI 剪辑{{end}}</a><a href="{{.Base}}/#roadmap">{{if .EN}}Roadmap{{else}}路线图{{end}}</a><a href="{{.DocsBase}}{{if .EN}}en/{{end}}" target="_blank" rel="noopener">{{if .EN}}Docs{{else}}文档{{end}}{{template "i" "arrow-up-right"}}</a><a href="{{.Base}}/#community">{{if .EN}}Community{{else}}社区{{end}}</a></nav>

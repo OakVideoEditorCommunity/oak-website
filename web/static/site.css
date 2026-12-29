@@ -108,12 +108,13 @@ header {
   border-bottom: 1px solid #ffffff12;
 }
 .brand {
+  gap: 9px;
   font-size: 29px;
   letter-spacing: -1.4px;
   font-weight: 700;
 }
 .brand img {
-  margin-left: -9px;
+  height: auto;
 }
 nav,
 .tools {
@@ -596,7 +597,7 @@ form button {
     font-size: 24px;
   }
   .brand img {
-    width: 43px;
+    width: 34px;
   }
   .tools {
     font-size: 13px;
