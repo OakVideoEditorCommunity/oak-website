@@ -442,6 +442,12 @@ func TestPostgres(t *testing.T) {
 	if w.Code != 302 || strings.Contains(get(h, "/api/v1/stats/downloads").Body.String(), `"total":0`) {
 		t.Error("missing download")
 	}
+	var totals struct {
+		PerRelease map[string]int64 `json:"per_release"`
+	}
+	if err := json.Unmarshal(get(h, "/api/v1/stats/downloads").Body.Bytes(), &totals); err != nil || totals.PerRelease[first] != 1 {
+		t.Fatalf("release total missing: %+v, %v", totals, err)
+	}
 	if _, err := db.Exec("UPDATE releases SET release_notes='db-newer-notes',version='Oak Preview',is_prerelease=false WHERE id=$1", first); err != nil {
 		t.Fatal(err)
 	}
@@ -708,5 +714,42 @@ func TestMacDownloads(t *testing.T) {
 		if !strings.HasSuffix(got, "-"+want+".dmg") {
 			t.Errorf("arch %q redirected to %s", arch, got)
 		}
+	}
+}
+
+func TestReleaseTotals(t *testing.T) {
+	h := site(t)
+	data := []byte(`[{"tag_name":"v2","assets":[{"name":"a.exe","browser_download_url":"https://github.com/x/v2/a.exe","download_count":3},{"name":"b.dmg","browser_download_url":"https://github.com/x/v2/b.dmg","download_count":4}]},{"tag_name":"v1","assets":[{"name":"a.exe","browser_download_url":"https://github.com/x/v1/a.exe","download_count":5}]}]`)
+	if err := publish(data); err != nil {
+		t.Fatal(err)
+	}
+	rs := catalog.Load().Releases
+	var stats struct {
+		Total     int64
+		ByRelease map[string]int64 `json:"per_release"`
+	}
+	if err := json.Unmarshal(get(h, "/api/v1/stats/downloads").Body.Bytes(), &stats); err != nil {
+		t.Fatal(err)
+	}
+	if stats.Total != 12 || stats.ByRelease[rs[0].ID] != 7 || stats.ByRelease[rs[1].ID] != 5 {
+		t.Fatalf("unexpected totals %+v", stats)
+	}
+	for _, r := range rs {
+		page := get(h, "/en/releases/"+r.Tag).Body.String()
+		if !strings.Contains(page, `data-release-id="`+r.ID+`" data-tag="`+r.Tag+`"`) {
+			t.Fatal("wrong version counter")
+		}
+	}
+}
+
+func TestMirrorReplacement(t *testing.T) {
+	a := Asset{Filename: "Oak.dmg", Digest: "sha256:" + strings.Repeat("a", 64), Updated: time.Now()}
+	key := mirrorKey("v2", a)
+	if staleMirror("v2", a, key, time.Time{}) || !staleMirror("v2", a, "releases/v2/Oak.dmg", a.Updated.Add(-time.Second)) {
+		t.Fatal("incorrect digest or legacy timestamp comparison")
+	}
+	a.Digest = "sha256:" + strings.Repeat("b", 64)
+	if !staleMirror("v2", a, key, time.Now()) || mirrorKey("v2", a) == key {
+		t.Fatal("same-size replacement reused its previous mirror")
 	}
 }

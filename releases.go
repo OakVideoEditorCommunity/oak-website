@@ -29,14 +29,16 @@ type Release struct {
 }
 
 type Asset struct {
-	ID       string `json:"id"`
-	Platform string `json:"platform"`
-	Arch     string `json:"arch"`
-	Filename string `json:"filename"`
-	Size     int64  `json:"size_bytes"`
-	Status   string `json:"sync_status"`
-	URL, Key string `json:"-"`
-	Count    int64  `json:"-"`
+	ID       string    `json:"id"`
+	Platform string    `json:"platform"`
+	Arch     string    `json:"arch"`
+	Filename string    `json:"filename"`
+	Size     int64     `json:"size_bytes"`
+	Status   string    `json:"sync_status"`
+	Digest   string    `json:"-"`
+	Updated  time.Time `json:"-"`
+	URL, Key string    `json:"-"`
+	Count    int64     `json:"-"`
 }
 
 func (a Asset) Label() string {
@@ -181,10 +183,12 @@ type githubRelease struct {
 	Prerelease bool      `json:"prerelease"`
 	Published  time.Time `json:"published_at"`
 	Assets     []struct {
-		Name  string `json:"name"`
-		Size  int64  `json:"size"`
-		URL   string `json:"browser_download_url"`
-		Count int64  `json:"download_count"`
+		Name    string    `json:"name"`
+		Size    int64     `json:"size"`
+		URL     string    `json:"browser_download_url"`
+		Count   int64     `json:"download_count"`
+		Digest  string    `json:"digest,omitempty"`
+		Updated time.Time `json:"updated_at"`
 	} `json:"assets"`
 }
 
@@ -216,7 +220,7 @@ func parseCatalog(data []byte) (*Catalog, error) {
 			if p == "" || !strings.HasPrefix(file.URL, "https://github.com/") {
 				continue
 			}
-			rel.Assets = append(rel.Assets, Asset{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte(file.URL)).String(), Filename: file.Name, Platform: p, Arch: a, URL: file.URL, Size: file.Size, Status: "ready", Count: file.Count})
+			rel.Assets = append(rel.Assets, Asset{ID: uuid.NewSHA1(uuid.NameSpaceURL, []byte(file.URL)).String(), Filename: file.Name, Platform: p, Arch: a, URL: file.URL, Size: file.Size, Status: "ready", Count: file.Count, Digest: file.Digest, Updated: file.Updated})
 		}
 		if len(rel.Assets) == 0 {
 			continue
@@ -327,6 +331,7 @@ func releaseAPI(w http.ResponseWriter, r *http.Request) {
 		if db != nil && r.Method == "GET" {
 			db.ExecContext(r.Context(), "INSERT INTO download_logs(id,asset_id) VALUES ($1,$2)", uuid.New(), a.ID)
 		}
+		w.Header().Set("Cache-Control", "no-store")
 		http.Redirect(w, r, target, 302)
 		return
 	}

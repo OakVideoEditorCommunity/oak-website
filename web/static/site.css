@@ -435,6 +435,11 @@ footer small {
   background: #ffffff08;
   font-variant-numeric: tabular-nums;
 }
+#dl-release {
+  color: var(--mint);
+  border-color: #83f2be55;
+  background: #83f2be0e;
+}
 .packages {
   padding: 12px 24px;
 }

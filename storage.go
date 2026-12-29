@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"database/sql"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -138,17 +140,20 @@ func persist(c *Catalog) error {
 		}
 		for j := range r.Assets {
 			a := &r.Assets[j]
-			err = tx.QueryRow("SELECT id FROM release_assets WHERE release_id=$1 AND filename=$2 LIMIT 1", r.ID, a.Filename).Scan(&a.ID)
+			var key string
+			var synced sql.NullTime
+			err = tx.QueryRow("SELECT id,coalesce(r2_key,''),synced_at FROM release_assets WHERE release_id=$1 AND filename=$2 LIMIT 1", r.ID, a.Filename).Scan(&a.ID, &key, &synced)
 			if err != nil && !errors.Is(err, sql.ErrNoRows) {
 				return err
 			}
+			stale := staleMirror(r.ID, *a, key, synced.Time)
 			err = tx.QueryRow(`INSERT INTO release_assets(id,release_id,platform,arch,filename,github_url,size_bytes,sync_status)
  VALUES ($1,$2,$3,$4,$5,$6,$7,'ready') ON CONFLICT(id) DO UPDATE SET
  platform=$3,arch=$4,sync_status='ready',
- r2_key=CASE WHEN release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.r2_key END,
- r2_etag=CASE WHEN release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.r2_etag END,
- synced_at=CASE WHEN release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.synced_at END,
- github_url=$6,size_bytes=$7,updated_at=now() RETURNING coalesce(r2_key,'')`, a.ID, r.ID, a.Platform, a.Arch, a.Filename, a.URL, a.Size).Scan(&a.Key)
+ r2_key=CASE WHEN $8 OR release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.r2_key END,
+ r2_etag=CASE WHEN $8 OR release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.r2_etag END,
+ synced_at=CASE WHEN $8 OR release_assets.github_url IS DISTINCT FROM EXCLUDED.github_url OR release_assets.size_bytes IS DISTINCT FROM EXCLUDED.size_bytes THEN NULL ELSE release_assets.synced_at END,
+ github_url=$6,size_bytes=$7,updated_at=now() RETURNING coalesce(r2_key,'')`, a.ID, r.ID, a.Platform, a.Arch, a.Filename, a.URL, a.Size, stale).Scan(&a.Key)
 			if err != nil {
 				return err
 			}
@@ -165,25 +170,34 @@ func persist(c *Catalog) error {
 
 func stats(w http.ResponseWriter, c *Catalog) {
 	counts := map[string]int64{}
+	byRelease := map[string]int64{}
 	if db == nil {
 		for _, r := range c.Releases {
 			for _, a := range r.Assets {
 				counts[a.ID] = a.Count
+				byRelease[r.ID] += a.Count
 			}
 		}
 	} else {
-		rows, err := db.Query("SELECT asset_id,count(*) FROM download_logs GROUP BY asset_id")
+		rows, err := db.Query("SELECT a.id,a.release_id,count(*) FROM download_logs d JOIN release_assets a ON a.id=d.asset_id GROUP BY a.id,a.release_id")
 		if err != nil {
 			http.Error(w, "stats unavailable", 503)
 			return
 		}
 		defer rows.Close()
 		for rows.Next() {
-			var id string
+			var id, releaseID string
 			var count int64
-			if rows.Scan(&id, &count) == nil {
-				counts[id] = count
+			if rows.Scan(&id, &releaseID, &count) != nil {
+				http.Error(w, "stats unavailable", 503)
+				return
 			}
+			counts[id] = count
+			byRelease[releaseID] += count
+		}
+		if rows.Err() != nil {
+			http.Error(w, "stats unavailable", 503)
+			return
 		}
 	}
 	var total int64
@@ -192,7 +206,8 @@ func stats(w http.ResponseWriter, c *Catalog) {
 		total += n
 		items = append(items, object{"asset_id": id, "count": n})
 	}
-	respond(w, object{"total": total, "per_asset": items})
+	w.Header().Set("Cache-Control", "no-store")
+	respond(w, object{"total": total, "per_release": byRelease, "per_asset": items})
 }
 
 func mirrorAssets(tag string, data []byte, transfer func(string, Asset) error) (string, error) {
@@ -242,6 +257,28 @@ func mirrorAssets(tag string, data []byte, transfer func(string, Asset) error) (
 	return fmt.Sprintf("mirrored %d, skipped %d", mirrored, skipped), nil
 }
 
+func mirrorKey(id string, a Asset) string {
+	prefix := "releases/" + id + "/"
+	if digest, ok := strings.CutPrefix(a.Digest, "sha256:"); ok && len(digest) == 64 {
+		if _, err := hex.DecodeString(digest); err == nil {
+			prefix += "sha256/" + digest + "/"
+		}
+	}
+	return prefix + a.Filename
+}
+
+// Older mirrors have no digest in their key. Compare the upstream asset's
+// modification time to the actual upload time, not the release publication date.
+func staleMirror(id string, a Asset, key string, synced time.Time) bool {
+	if key == "" {
+		return false
+	}
+	if strings.HasPrefix(key, "releases/"+id+"/sha256/") && a.Digest != "" {
+		return key != mirrorKey(id, a)
+	}
+	return !a.Updated.IsZero() && a.Updated.After(synced)
+}
+
 func mirrorOne(id string, a Asset) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	defer cancel()
@@ -257,10 +294,17 @@ func mirrorOne(id string, a Asset) error {
 	if res.StatusCode != 200 {
 		return errors.New(res.Status)
 	}
-	key := "releases/" + id + "/" + a.Filename
-	info, err := store.PutObject(ctx, bucket, key, io.TeeReader(res.Body, progressWriter{}), a.Size, minio.PutObjectOptions{ContentType: "application/octet-stream"})
+	if res.ContentLength >= 0 && res.ContentLength != a.Size {
+		return errors.New("release asset size changed")
+	}
+	key := mirrorKey(id, a)
+	checksum := sha256.New()
+	info, err := store.PutObject(ctx, bucket, key, io.TeeReader(res.Body, io.MultiWriter(progressWriter{}, checksum)), a.Size, minio.PutObjectOptions{ContentType: "application/octet-stream"})
 	if err != nil {
 		return err
+	}
+	if info.Size != a.Size || (a.Digest != "" && "sha256:"+hex.EncodeToString(checksum.Sum(nil)) != a.Digest) {
+		return errors.New("release asset failed integrity check")
 	}
 	_, err = db.ExecContext(ctx, "UPDATE release_assets SET r2_key=$1,r2_etag=$2,sync_status='ready',synced_at=now() WHERE id=$3", key, info.ETag, a.ID)
 	return err

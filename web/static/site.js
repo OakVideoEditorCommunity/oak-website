@@ -9,8 +9,17 @@ $("#nav").onclick = () => menu(false);
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") menu(false);
 });
-if ($("#version"))
-  $("#version").onchange = (e) => location.assign(e.target.value);
+const version = $("#version");
+if (version) {
+  // History navigation can restore a select value from a different release.
+  const rendered = version.querySelector("option[selected]").value;
+  version.onchange = () => {
+    const target = version.value;
+    version.value = rendered;
+    location.assign(target);
+  };
+  window.addEventListener("pageshow", () => { version.value = rendered; });
+}
 
 async function detectClient() {
   let platform = "";
@@ -110,6 +119,15 @@ if (packages.length) {
     .then((stats) => {
       if (!stats) return;
       const fmt = new Intl.NumberFormat(en ? "en-US" : "zh-CN");
+      const releaseEl = $("#dl-release");
+      if (releaseEl && stats.per_release) {
+        const count = stats.per_release[releaseEl.dataset.releaseId] ?? 0;
+        const tag = releaseEl.dataset.tag;
+        releaseEl.textContent = en
+          ? tag + ": " + fmt.format(count) + (count === 1 ? " download" : " downloads")
+          : tag + " 累计下载 " + fmt.format(count) + " 次";
+        releaseEl.hidden = false;
+      }
       const totalEl = $("#dl-total");
       if (totalEl && Number(stats.total) > 0) {
         totalEl.textContent = en
