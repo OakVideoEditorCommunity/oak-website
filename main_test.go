@@ -820,3 +820,16 @@ flatpak install --user oak io.github.OakVideoEditorCommunity.Oak`
 		}
 	}
 }
+
+func TestRoadmap(t *testing.T) {
+	h := site(t)
+	for _, base := range []string{"", "/en"} {
+		_, body, _ := strings.Cut(get(h, base+"/").Body.String(), `id="roadmap"`)
+		roadmap, _, _ := strings.Cut(body, "</section>")
+		for _, term := range []string{"Oak Effects", "JavaScript", "wiggle(5, 10)", `loopOut("pingpong")`, "DiT"} {
+			if !strings.Contains(roadmap, term) {
+				t.Errorf("%s roadmap missing %s", base, term)
+			}
+		}
+	}
+}

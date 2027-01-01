@@ -18,19 +18,47 @@
 {{template "ai" .}}
 {{template "webadmin" .}}
 <section class="block" id="roadmap"><small>04 / ROADMAP</small><h2>{{if .EN}}Development roadmap{{else}}开发路线图{{end}}</h2>
-{{if .EN}}
-<p>Follow the work by topic. Priorities may change as editors test new workflows.</p>
-<details open><summary>Available to try · Editing and delivery</summary>Cut between camera angles, transcribe speech locally with Whisper, edit several caption tracks and queue multiple exports in the desktop beta.</details>
-<details><summary>In development · Playback and installation</summary>Work is underway on preview processing and packaging the runtime libraries needed by Linux installers.</details>
-<details><summary>Planned · Animation and tracking</summary>Explore finer control over keyframe curves, point tracking and image stabilization.</details>
-<details><summary>Planned · Compatibility and support</summary>Test older projects against changes to the project format, expand the manual and document known issues.</details>
-{{else}}
-<p>按主题查看开发进展。后续工作会根据实际剪辑体验和社区反馈调整。</p>
-<details open><summary>已提供 · 剪辑与交付</summary>桌面测试版支持多机位切换、Whisper 本地语音转写、多轨字幕编辑和批量导出。</details>
-<details><summary>正在开发 · 预览与安装</summary>改进预览任务的处理方式，并完善 Linux 安装包所需运行库的打包和检测。</details>
-<details><summary>后续方向 · 动画与跟踪</summary>完善关键帧曲线的精细调节，探索点跟踪与画面稳定功能。</details>
-<details><summary>后续方向 · 兼容性与支持</summary>验证工程格式变动对旧项目的影响，补充操作手册和已知问题说明。</details>
-{{end}}</section>
+<ol class="roadmap">
+  <li>
+    <span>{{if .EN}}Completed{{else}}已完成{{end}}</span>
+    {{if .EN}}
+    <div><h3>Video editing</h3>
+    <p>Build a rough cut on a multitrack timeline, switch between camera angles, then fine-tune each cut frame by frame. Add captions and queue multiple exports from the same project.</p></div>
+    {{else}}
+    <div><h3>剪辑</h3>
+    <p>在多轨时间线上完成粗剪，切换多机位画面，再逐帧调整剪辑点。定剪后，可以为影片添加字幕，将多个导出任务加入队列。</p></div>
+    {{end}}
+  </li>
+  <li aria-current="step">
+    <span>{{if .EN}}In development{{else}}正在开发{{end}}</span>
+    {{if .EN}}
+    <div><h3>Visual effects and motion graphics</h3>
+    <p>We’re building Oak Effects for layered compositing and animation. For an opening title, you could put footage, text and shapes on separate layers, animate the title with keyframes and fine-tune its acceleration with a speed curve.</p>
+    <p><strong>JavaScript expressions.</strong> The built-in expression engine lets you animate layer properties without adding a keyframe for every change. Apply <code>wiggle(5, 10)</code> to a position axis for a handheld look, or use <code>loopOut("pingpong")</code> to play a keyframed animation back and forth.</p>
+    <p>We’re also working on planar tracking and masks. To replace a phone screen in a moving shot, track the screen’s four corners so the new image follows its perspective. Mask out the area under a passing finger to keep the finger in front.</p></div>
+    {{else}}
+    <div><h3>特效与动态图形</h3>
+    <p>我们正在为 Oak Effects 开发图层合成与动画工具。以制作片头为例，可以把实拍画面、文字和图形放在不同图层上，用关键帧设计标题的入场动作，再用速度曲线调整它何时加速、怎样缓缓停下。</p>
+    <p>通过内嵌的 <strong>JavaScript 表达式引擎</strong>，可以用一行代码驱动图层属性。比如给水平位置加上 <code>wiggle(5, 10)</code>，模拟手持拍摄时的轻微晃动。用 <code>loopOut("pingpong")</code>，就能让一段关键帧动画来回播放。</p>
+    <p>另一个开发重点是平面跟踪与蒙版。比如要替换镜头里的手机屏幕，可以跟踪屏幕四角，让新画面随手机转动而改变透视。手指划过屏幕时，用蒙版遮住新画面的对应区域，让手指自然地出现在前景。</p></div>
+    {{end}}
+  </li>
+  <li>
+    <span>{{if .EN}}Planned{{else}}未来计划{{end}}</span>
+    <div>
+    {{if .EN}}
+    <h3>Audio</h3><p>Develop tools for cleaning up dialogue, balancing music and sound effects, and checking loudness before delivery.</p>
+    <h3>Color grading</h3><p>Expand controls for matching exposure and white balance across shots, then shaping the look of a sequence with selective adjustments.</p>
+    <h3>On-set media management (DiT)</h3><p>Help crews copy camera cards to multiple drives, verify each copy with checksums and prepare proxies for editorial.</p>
+    {{else}}
+    <h3>音频</h3><p>完善对白降噪、多轨混音和响度监测，让剪辑师能平衡人声、音乐与音效，并在交付前检查整片响度。</p>
+    <h3>调色</h3><p>加强镜头匹配和局部调色，先统一不同机位的曝光与白平衡，再对肤色、天空等区域单独调整，形成连贯的影调。</p>
+    <h3>DiT 现场素材管理</h3><p>支持将摄影卡素材备份到多块硬盘，逐份校验文件完整性，并生成供剪辑团队使用的代理文件。</p>
+    {{end}}
+    </div>
+  </li>
+</ol>
+</section>
 <section class="block" id="community"><small>05 / COMMUNITY</small><h2>{{if .EN}}Help shape Oak{{else}}一起打磨 Oak{{end}}</h2><p>{{if .EN}}Report a reproducible issue, improve the docs or contribute code. Oak is released under the GNU GPL v3.{{else}}从提交可复现的问题、改进文档到贡献代码，每种参与都能帮助 Oak 成长。编辑器采用 GNU GPL v3 许可证。{{end}}</p>
 <div class="actions"><a class="btn primary" href="{{.Base}}/bug-report">{{if .EN}}Report a bug{{else}}反馈问题{{end}}</a><a class="btn" href="{{.Repo}}/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">{{if .EN}}Contributing{{else}}贡献指南{{end}} ↗</a></div>
 <div class="channels">
